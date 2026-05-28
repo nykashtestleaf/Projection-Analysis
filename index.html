@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revenue Strategy Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────────── -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-icon">◈</span>
+      <div>
+        <div class="brand-name">RevenueIQ</div>
+        <div class="brand-sub">Strategy Dashboard</div>
+      </div>
+    </div>
+    <nav class="header-nav">
+      <button class="nav-btn active" data-tab="upload">Import Data</button>
+      <button class="nav-btn" data-tab="overview">Overview</button>
+      <button class="nav-btn" data-tab="advisors">Advisors</button>
+      <button class="nav-btn" data-tab="courses">Courses</button>
+      <button class="nav-btn" data-tab="projection">Projection</button>
+      <button class="nav-btn" data-tab="ai">AI Insights</button>
+    </nav>
+    <div class="header-meta">
+      <span class="live-badge">● LIVE</span>
+      <span class="date-label" id="currentDate"></span>
+    </div>
+  </div>
+</header>
+
+<!-- ── MAIN ───────────────────────────────────────────────── -->
+<main>
+
+  <!-- TAB: UPLOAD -->
+  <section class="tab-panel active" id="tab-upload">
+    <div class="hero-section">
+      <div class="hero-text">
+        <h1 class="hero-title">Revenue Strategy<br/><em>Analysis Engine</em></h1>
+        <p class="hero-desc">Upload your sales data or paste it directly. The dashboard will auto-analyse advisor performance, course conversion rates, and generate a 10%+ growth projection with AI-driven insights.</p>
+      </div>
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">⬆</div>
+        <div class="upload-title">Drop Excel / CSV file here</div>
+        <div class="upload-sub">or click to browse</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden />
+        <button class="btn-primary" onclick="document.getElementById('fileInput').click()">Choose File</button>
+      </div>
+    </div>
+
+    <div class="divider-label"><span>— or paste / type your data below —</span></div>
+
+    <div class="paste-section">
+      <div class="paste-header">
+        <h2 class="section-title">Manual Data Entry</h2>
+        <div class="paste-actions">
+          <button class="btn-ghost" id="loadSampleBtn">Load Sample Data</button>
+          <button class="btn-ghost" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="table-toolbar">
+          <span class="table-hint">🔑 Required columns: <code>Month</code>, <code>Advisor Name</code>, <code>Course Done</code>, <code>Revenue</code>, <code>Leads</code>, <code>Conversions</code></span>
+          <button class="btn-sm" id="addRowBtn">+ Add Row</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="dataTable">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Advisor Name</th>
+                <th>Course Done</th>
+                <th>Revenue (₹)</th>
+                <th>Leads</th>
+                <th>Conversions</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="paste-footer">
+        <button class="btn-primary large" id="analyseBtn">Analyse Data →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: OVERVIEW -->
+  <section class="tab-panel" id="tab-overview">
+    <div class="page-header">
+      <h2 class="page-title">Revenue Overview</h2>
+      <p class="page-sub">Month-on-month collection summary</p>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="charts-row">
+      <div class="chart-card wide">
+        <div class="chart-label">Monthly Revenue Trend</div>
+        <canvas id="revenueChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-label">Conversion Rate by Month</div>
+        <canvas id="conversionChart"></canvas>
+      </div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-label">Revenue by Course</div>
+        <canvas id="courseRevenueChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-label">Leads vs Conversions</div>
+        <canvas id="leadsChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: ADVISORS -->
+  <section class="tab-panel" id="tab-advisors">
+    <div class="page-header">
+      <h2 class="page-title">Advisor Performance</h2>
+      <p class="page-sub">Individual collection & conversion analysis</p>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card wide">
+        <div class="chart-label">Revenue per Advisor</div>
+        <canvas id="advisorRevenueChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-label">Conversion Rate per Advisor</div>
+        <canvas id="advisorConversionChart"></canvas>
+      </div>
+    </div>
+    <div class="advisor-table-wrap">
+      <div class="chart-label">Advisor Leaderboard</div>
+      <table class="leaderboard-table" id="advisorTable">
+        <thead>
+          <tr><th>#</th><th>Advisor</th><th>Total Revenue</th><th>Leads</th><th>Conversions</th><th>Conv. Rate</th><th>Courses</th><th>Trend</th></tr>
+        </thead>
+        <tbody id="advisorTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB: COURSES -->
+  <section class="tab-panel" id="tab-courses">
+    <div class="page-header">
+      <h2 class="page-title">Course Analytics</h2>
+      <p class="page-sub">Course-wise revenue & lead conversion breakdown</p>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-label">Revenue Share by Course</div>
+        <canvas id="coursePieChart"></canvas>
+      </div>
+      <div class="chart-card wide">
+        <div class="chart-label">Conversion % per Course</div>
+        <canvas id="courseConvChart"></canvas>
+      </div>
+    </div>
+    <div class="advisor-table-wrap">
+      <div class="chart-label">Course Performance Table</div>
+      <table class="leaderboard-table" id="courseTable">
+        <thead>
+          <tr><th>#</th><th>Course</th><th>Total Revenue</th><th>Total Leads</th><th>Total Conversions</th><th>Conv. Rate</th><th>Top Advisor</th></tr>
+        </thead>
+        <tbody id="courseTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB: PROJECTION -->
+  <section class="tab-panel" id="tab-projection">
+    <div class="page-header">
+      <h2 class="page-title">Next-Month Projection</h2>
+      <p class="page-sub">Data-driven forecast with 10%+ growth target</p>
+    </div>
+    <div class="kpi-grid" id="projKpiGrid"></div>
+    <div class="charts-row">
+      <div class="chart-card wide">
+        <div class="chart-label">Actual vs Projected Revenue</div>
+        <canvas id="projectionChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-label">Growth Rate Trend</div>
+        <canvas id="growthChart"></canvas>
+      </div>
+    </div>
+    <div class="projection-breakdown" id="projBreakdown"></div>
+  </section>
+
+  <!-- TAB: AI INSIGHTS -->
+  <section class="tab-panel" id="tab-ai">
+    <div class="page-header">
+      <h2 class="page-title">AI Strategy Insights</h2>
+      <p class="page-sub">Powered by Groq LLaMA — deep analysis & recommendations</p>
+    </div>
+    <div class="ai-config">
+      <label class="ai-label">Groq API Key</label>
+      <div class="ai-key-row">
+        <input type="password" id="groqKey" class="ai-key-input" placeholder="gsk_..." />
+        <button class="btn-primary" id="runAiBtn">Run AI Analysis</button>
+      </div>
+      <p class="ai-note">Your key is never stored or sent anywhere except Groq's API directly from your browser.</p>
+    </div>
+    <div class="ai-question-row">
+      <input type="text" id="aiQuestion" class="ai-question-input" placeholder="Ask anything about your revenue data... e.g. Which advisor should I focus on next month?" />
+      <button class="btn-ghost" id="askBtn">Ask →</button>
+    </div>
+    <div class="ai-results" id="aiResults">
+      <div class="ai-placeholder">
+        <span class="ai-icon">◈</span>
+        <p>Analyse your data first, then run AI analysis to get strategic insights.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
