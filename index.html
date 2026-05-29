@@ -7,391 +7,549 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap');
-  *{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#0b0d14;--bg2:#12141f;--bg3:#1a1d2e;--bg4:#21253a;
-    --border:#2a2f4a;--border2:#363c5c;
-    --text:#e8ecf8;--text2:#8890b8;--text3:#555e8a;
-    --accent:#6c63ff;--accent2:#a78bfa;--accent3:#38bdf8;
-    --green:#22d3a0;--red:#f87171;--amber:#fbbf24;--pink:#f472b6;
-    --radius:12px;--radius-lg:18px;
-  }
-  html,body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh}
-  /* scrollbar */
-  ::-webkit-scrollbar{width:6px;height:6px}
-  ::-webkit-scrollbar-track{background:var(--bg2)}
-  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
-  /* layout */
-  #app{display:flex;flex-direction:column;min-height:100vh}
-  /* topbar */
-  .topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
-  .logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .topbar-right{display:flex;align-items:center;gap:12px}
-  .btn{padding:8px 18px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:.2s}
-  .btn:hover{background:var(--bg4);border-color:var(--accent)}
-  .btn-accent{background:var(--accent);border-color:var(--accent);color:#fff}
-  .btn-accent:hover{background:#7c74ff;border-color:#7c74ff}
-  /* main panels */
-  .main-content{display:flex;flex:1;overflow:hidden}
-  .sidebar{width:220px;min-width:220px;background:var(--bg2);border-right:1px solid var(--border);padding:20px 12px;display:flex;flex-direction:column;gap:4px}
-  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text2);transition:.15s;border:none;background:none;width:100%;text-align:left}
-  .nav-item:hover{background:var(--bg3);color:var(--text)}
-  .nav-item.active{background:var(--bg3);color:var(--accent2);font-weight:500}
-  .nav-icon{font-size:16px;width:18px;text-align:center}
-  .content{flex:1;overflow-y:auto;padding:28px}
-  /* sections */
-  .section{display:none}
-  .section.active{display:block}
-  /* cards */
-  .card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
-  .card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:16px}
-  /* kpi grid */
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
-  .kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden}
-  .kpi::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.07}
-  .kpi.blue::before{background:var(--accent3)}
-  .kpi.green::before{background:var(--green)}
-  .kpi.amber::before{background:var(--amber)}
-  .kpi.pink::before{background:var(--pink)}
-  .kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
-  .kpi-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:700;margin-bottom:4px}
-  .kpi-delta{font-size:12px;display:flex;align-items:center;gap:4px}
-  .delta-up{color:var(--green)}
-  .delta-down{color:var(--red)}
-  /* chart rows */
-  .chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
-  .chart-row.full{grid-template-columns:1fr}
-  .chart-row.thirds{grid-template-columns:2fr 1fr}
-  .chart-wrap{position:relative;width:100%;height:260px}
-  /* table */
-  .data-table{width:100%;border-collapse:collapse;font-size:13px}
-  .data-table th{padding:10px 14px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);border-bottom:1px solid var(--border)}
-  .data-table td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
-  .data-table tbody tr:hover{background:var(--bg3)}
-  .badge{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600}
-  .badge-green{background:rgba(34,211,160,.12);color:var(--green)}
-  .badge-red{background:rgba(248,113,113,.12);color:var(--red)}
-  .badge-amber{background:rgba(251,191,36,.12);color:var(--amber)}
-  .badge-blue{background:rgba(56,189,248,.12);color:var(--accent3)}
-  /* progress bar */
-  .progress-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
-  .progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent3));transition:width .6s ease}
-  /* ai panel */
-  .ai-panel{background:linear-gradient(135deg,rgba(108,99,255,.08),rgba(56,189,248,.08));border:1px solid rgba(108,99,255,.25);border-radius:var(--radius-lg);padding:22px;margin-bottom:24px}
-  .ai-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-  .ai-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
-  .ai-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--accent2)}
-  .ai-content{font-size:13px;line-height:1.8;color:var(--text2)}
-  .ai-content p{margin-bottom:10px}
-  .ai-content strong{color:var(--text)}
-  .ai-loading{display:flex;align-items:center;gap:8px;color:var(--text3);font-size:13px}
-  .spinner{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--accent2);border-radius:50%;animation:spin .7s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  /* upload zone */
-  .upload-zone{border:2px dashed var(--border2);border-radius:var(--radius-lg);padding:48px 32px;text-align:center;cursor:pointer;transition:.2s;background:var(--bg2)}
-  .upload-zone:hover{border-color:var(--accent);background:rgba(108,99,255,.04)}
-  .upload-icon{font-size:40px;margin-bottom:12px}
-  .upload-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:8px}
-  .upload-sub{color:var(--text2);font-size:13px}
-  /* textarea */
-  .data-textarea{width:100%;min-height:200px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:14px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;resize:vertical;outline:none}
-  .data-textarea:focus{border-color:var(--accent)}
-  /* tabs */
-  .tabs{display:flex;gap:2px;background:var(--bg3);padding:4px;border-radius:10px;margin-bottom:20px;width:fit-content}
-  .tab{padding:8px 18px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--text2);transition:.15s}
-  .tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
-  /* risk */
-  .risk-item{display:flex;align-items:flex-start;gap:12px;padding:14px;background:var(--bg3);border-radius:10px;margin-bottom:10px;border-left:3px solid}
-  .risk-item.high{border-color:var(--red)}
-  .risk-item.med{border-color:var(--amber)}
-  .risk-item.low{border-color:var(--green)}
-  .risk-icon{font-size:18px;margin-top:1px}
-  .risk-title{font-size:13px;font-weight:600;margin-bottom:3px}
-  .risk-desc{font-size:12px;color:var(--text2)}
-  /* projection cards */
-  .proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
-  .proj-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
-  .proj-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
-  .proj-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:var(--accent2);margin-bottom:4px}
-  .proj-note{font-size:11px;color:var(--text3)}
-  /* leaderboard */
-  .leader-item{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)}
-  .leader-rank{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text3);width:28px;text-align:center}
-  .leader-rank.top{color:var(--amber)}
-  .leader-info{flex:1}
-  .leader-name{font-size:13px;font-weight:500;margin-bottom:3px}
-  .leader-bar{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
-  .leader-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px}
-  .leader-val{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--green)}
-  /* toast */
-  #toast{position:fixed;bottom:28px;right:28px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px 20px;font-size:13px;color:var(--text);z-index:9999;transform:translateY(80px);opacity:0;transition:.3s;max-width:340px}
-  #toast.show{transform:translateY(0);opacity:1}
-  /* groq config */
-  .config-row{display:flex;gap:10px;align-items:center;margin-bottom:16px}
-  .inp{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none}
-  .inp:focus{border-color:var(--accent)}
-  .tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:11px}
-  .tag-model{background:rgba(108,99,255,.15);color:var(--accent2)}
-  /* pagination / table controls */
-  .table-controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-  .search-inp{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;width:220px}
-  .search-inp:focus{border-color:var(--accent)}
-  /* responsive */
-  @media(max-width:768px){
-    .sidebar{display:none}
-    .chart-row{grid-template-columns:1fr}
-    .chart-row.thirds{grid-template-columns:1fr}
-    .kpi-grid{grid-template-columns:repeat(2,1fr)}
-  }
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffefb3;
+  --bg2:#fffbea;
+  --bg3:#fff8d6;
+  --bg4:#fdf0a0;
+  --card:#ffffff;
+  --border:#d6c87a;
+  --border2:#c8b85a;
+  --text:#013e37;
+  --text2:#2a6b5f;
+  --text3:#5a9488;
+  --accent:#c17f24;
+  --accent2:#1a7a6e;
+  --accent3:#e8a020;
+  --green:#1a7a6e;
+  --red:#c0392b;
+  --amber:#c17f24;
+  --teal:#0d6e60;
+  --radius:12px;
+  --radius-lg:18px;
+  --shadow:0 2px 12px rgba(1,62,55,0.08);
+  --shadow-md:0 4px 24px rgba(1,62,55,0.12);
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg3)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+#app{display:flex;flex-direction:column;min-height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:58px;background:var(--text);border-bottom:none;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(1,62,55,0.18)}
+.logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#ffefb3;letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent3);display:inline-block}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.btn{padding:8px 16px;border-radius:8px;border:1.5px solid rgba(255,239,179,0.3);background:rgba(255,239,179,0.1);color:#ffefb3;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:.18s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:rgba(255,239,179,0.2);border-color:rgba(255,239,179,0.5)}
+.btn-accent{background:var(--accent3);border-color:var(--accent3);color:var(--text)}
+.btn-accent:hover{background:#d49018;border-color:#d49018;color:#fff}
+.btn-light{background:var(--card);border-color:var(--border2);color:var(--text)}
+.btn-light:hover{background:var(--bg3);border-color:var(--accent2)}
+.btn-teal{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.btn-teal:hover{background:var(--teal);border-color:var(--teal)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600}
+.tag-active{background:rgba(26,122,110,0.15);color:var(--accent2);border:1.5px solid rgba(26,122,110,0.3)}
+.tag-inactive{background:rgba(192,57,43,0.1);color:var(--red);border:1.5px solid rgba(192,57,43,0.2)}
+
+/* ── LAYOUT ── */
+.main-content{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;min-width:220px;background:var(--text);padding:18px 10px;display:flex;flex-direction:column;gap:3px;border-right:none}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:500;color:rgba(255,239,179,0.65);transition:.15s;border:none;background:none;width:100%;text-align:left;font-family:'Plus Jakarta Sans',sans-serif}
+.nav-item:hover{background:rgba(255,239,179,0.1);color:#ffefb3}
+.nav-item.active{background:rgba(255,239,179,0.18);color:#ffefb3;font-weight:600}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.nav-divider{height:1px;background:rgba(255,239,179,0.1);margin:8px 4px}
+.sidebar-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(255,239,179,0.3);padding:6px 14px 4px}
+.content{flex:1;overflow-y:auto;padding:28px 32px;background:var(--bg)}
+.section{display:none}
+.section.active{display:block}
+
+/* ── PAGE TITLES ── */
+.page-header{margin-bottom:24px}
+.page-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.page-sub{font-size:13px;color:var(--text3);margin-top:4px}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:16px;display:flex;align-items:center;gap:6px}
+.card-title::before{content:'';width:3px;height:12px;background:var(--accent2);border-radius:2px;display:inline-block}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;box-shadow:var(--shadow);transition:.2s}
+.kpi:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.kpi-accent{border-left:4px solid var(--accent2)}
+.kpi-accent2{border-left:4px solid var(--accent)}
+.kpi-accent3{border-left:4px solid var(--teal)}
+.kpi-accent4{border-left:4px solid var(--accent3)}
+.kpi-label{font-size:11px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px}
+.kpi-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--text);margin-bottom:5px;line-height:1}
+.kpi-delta{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px}
+.delta-up{color:var(--green)}
+.delta-down{color:var(--red)}
+.delta-neutral{color:var(--text3)}
+.kpi-bg-icon{position:absolute;right:14px;top:14px;font-size:28px;opacity:0.1}
+
+/* ── CHART ROWS ── */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-row.full{grid-template-columns:1fr}
+.chart-row.thirds{grid-template-columns:2fr 1fr}
+.chart-wrap{position:relative;width:100%;height:260px}
+
+/* ── TABLE ── */
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{padding:10px 14px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);border-bottom:2px solid var(--border);background:var(--bg3)}
+.data-table td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
+.data-table tbody tr:hover{background:var(--bg3)}
+.badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.badge-green{background:rgba(26,122,110,0.12);color:var(--green)}
+.badge-red{background:rgba(192,57,43,0.1);color:var(--red)}
+.badge-amber{background:rgba(193,127,36,0.12);color:var(--amber)}
+.badge-blue{background:rgba(26,122,110,0.1);color:var(--teal)}
+
+/* ── PROGRESS ── */
+.progress-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent2),var(--teal));transition:width .6s ease}
+
+/* ── AI PANEL ── */
+.ai-panel{background:linear-gradient(135deg,rgba(26,122,110,0.06),rgba(193,127,36,0.06));border:1.5px solid rgba(26,122,110,0.2);border-radius:var(--radius-lg);padding:22px;margin-bottom:20px}
+.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ai-dot{width:9px;height:9px;border-radius:50%;background:var(--accent2);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.75)}}
+.ai-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--text)}
+.ai-badge{font-size:10px;padding:2px 8px;background:rgba(26,122,110,0.1);color:var(--accent2);border-radius:20px;font-weight:700;letter-spacing:.5px;border:1px solid rgba(26,122,110,0.2)}
+.ai-content{font-size:13px;line-height:1.85;color:var(--text2)}
+.ai-content p{margin-bottom:10px}
+.ai-content strong{color:var(--text)}
+.ai-content ul{margin:8px 0 8px 20px}
+.ai-loading{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:13px}
+.spinner{width:16px;height:16px;border:2.5px solid var(--border2);border-top-color:var(--accent2);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2.5px dashed var(--border2);border-radius:var(--radius-lg);padding:52px 32px;text-align:center;cursor:pointer;transition:.2s;background:var(--bg3);position:relative}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent2);background:rgba(26,122,110,0.05)}
+.upload-icon{font-size:44px;margin-bottom:14px;display:block}
+.upload-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px}
+.upload-sub{color:var(--text3);font-size:13px;margin-bottom:16px}
+.upload-btn-hint{display:inline-flex;align-items:center;gap:6px;padding:8px 20px;background:var(--accent2);color:#fff;border-radius:8px;font-size:13px;font-weight:600;pointer-events:none}
+#file-inp{display:none}
+.upload-zone-name{margin-top:12px;font-size:13px;color:var(--accent2);font-weight:600;min-height:20px;text-align:center}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:2px;background:var(--bg3);padding:4px;border-radius:10px;margin-bottom:20px;width:fit-content;border:1.5px solid var(--border)}
+.tab{padding:8px 20px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;color:var(--text3);transition:.15s}
+.tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 6px rgba(1,62,55,0.12);font-weight:600}
+
+/* ── TEXTAREA ── */
+.data-textarea{width:100%;min-height:190px;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px;color:var(--text);font-family:'Courier New',monospace;font-size:12px;resize:vertical;outline:none;transition:.2s;line-height:1.6}
+.data-textarea:focus{border-color:var(--accent2);background:#fff}
+.inp{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;outline:none;transition:.2s}
+.inp:focus{border-color:var(--accent2);background:#fff}
+select.inp{cursor:pointer}
+
+/* ── RISK ── */
+.risk-item{display:flex;align-items:flex-start;gap:12px;padding:16px;background:var(--card);border-radius:10px;margin-bottom:10px;border-left:4px solid;box-shadow:var(--shadow)}
+.risk-item.high{border-color:var(--red)}
+.risk-item.med{border-color:var(--amber)}
+.risk-item.low{border-color:var(--green)}
+.risk-icon{font-size:20px}
+.risk-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.risk-desc{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* ── PROJECTION ── */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin-bottom:22px}
+.proj-card{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+.proj-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:6px}
+.proj-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--accent2);margin-bottom:4px}
+.proj-note{font-size:11px;color:var(--text3)}
+
+/* ── LEADERBOARD ── */
+.leader-item{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1.5px solid var(--border)}
+.leader-item:last-child{border-bottom:none}
+.leader-rank{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--text3);width:28px;text-align:center}
+.leader-rank.top{color:var(--accent3)}
+.leader-info{flex:1;min-width:0}
+.leader-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leader-bar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.leader-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent3));border-radius:3px}
+.leader-val{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--text);white-space:nowrap}
+
+/* ── TABLE CONTROLS ── */
+.table-controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.search-inp{background:var(--bg3);border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;width:240px;transition:.2s}
+.search-inp:focus{border-color:var(--accent2);background:#fff}
+
+/* ── CONFIG ── */
+.config-row{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.config-label{font-size:13px;color:var(--text2);min-width:200px}
+
+/* ── AI CHAT BUBBLE ── */
+.ai-bubble{padding:12px 16px;border-radius:12px;font-size:13px;line-height:1.7;margin-bottom:8px;max-width:90%}
+.ai-bubble.user{background:var(--accent2);color:#fff;align-self:flex-end;border-radius:12px 12px 4px 12px;margin-left:auto}
+.ai-bubble.bot{background:var(--card);color:var(--text2);border:1.5px solid var(--border);border-radius:12px 12px 12px 4px}
+.quick-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.quick-btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;background:var(--bg3);border:1.5px solid var(--border);color:var(--text2);font-family:'Plus Jakarta Sans',sans-serif;transition:.15s}
+.quick-btn:hover{border-color:var(--accent2);color:var(--text);background:var(--card)}
+
+/* ── HEATMAP ── */
+.heatmap-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.heatmap-label{font-size:12px;color:var(--text2);width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heatmap-bar-wrap{flex:1;height:24px;border-radius:6px;overflow:hidden;background:var(--bg4)}
+.heatmap-fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:11px;font-weight:700;color:#fff;transition:width .5s ease}
+.heatmap-pct{font-size:12px;font-weight:700;width:44px;text-align:right;color:var(--text2)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--text);border:1.5px solid rgba(255,239,179,0.2);border-radius:10px;padding:12px 20px;font-size:13px;color:#ffefb3;z-index:9999;transform:translateY(80px);opacity:0;transition:.3s;max-width:340px;box-shadow:0 8px 32px rgba(1,62,55,0.3)}
+#toast.show{transform:translateY(0);opacity:1}
+
+/* ── SECTION HEADER ROW ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px}
+
+/* ── DIVIDER ── */
+.divider{height:1.5px;background:var(--border);margin:18px 0;border-radius:2px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .chart-row{grid-template-columns:1fr}
+  .chart-row.thirds{grid-template-columns:1fr}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .content{padding:20px 16px}
+  .topbar{padding:0 16px}
+}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:1fr}
+  .proj-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
 <div id="app">
-  <!-- TOPBAR -->
-  <div class="topbar">
-    <div class="logo">RevIQ</div>
-    <div class="topbar-right">
-      <span id="groq-status" class="tag tag-model">⚡ AI Ready</span>
-      <button class="btn" onclick="showSection('upload')">📊 Load Data</button>
-      <button class="btn btn-accent" onclick="exportReport()">⬇ Export</button>
-    </div>
+
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="logo"><span class="logo-dot"></span>RevIQ</div>
+  <div class="topbar-right">
+    <span id="groq-status" class="tag tag-inactive">⚡ AI Standby</span>
+    <button class="btn" onclick="showSection('upload')">📂 Load Data</button>
+    <button class="btn btn-accent" onclick="exportReport()">⬇ Export</button>
+  </div>
+</div>
+
+<div class="main-content">
+  <!-- ══ SIDEBAR ══ -->
+  <div class="sidebar">
+    <div class="sidebar-label">Main</div>
+    <button class="nav-item active" onclick="showSection('dashboard')"><span class="nav-icon">📈</span>Dashboard</button>
+    <button class="nav-item" onclick="showSection('upload')"><span class="nav-icon">📂</span>Data Input</button>
+    <div class="nav-divider"></div>
+    <div class="sidebar-label">Analytics</div>
+    <button class="nav-item" onclick="showSection('advisors')"><span class="nav-icon">👥</span>Advisors</button>
+    <button class="nav-item" onclick="showSection('courses')"><span class="nav-icon">🎓</span>Courses</button>
+    <button class="nav-item" onclick="showSection('projections')"><span class="nav-icon">🔮</span>Projections</button>
+    <button class="nav-item" onclick="showSection('risks')"><span class="nav-icon">⚠️</span>Risk Analysis</button>
+    <div class="nav-divider"></div>
+    <div class="sidebar-label">Intelligence</div>
+    <button class="nav-item" onclick="showSection('aiinsights')"><span class="nav-icon">🤖</span>AI Insights</button>
+    <button class="nav-item" onclick="showSection('settings')"><span class="nav-icon">⚙️</span>Settings</button>
   </div>
 
-  <div class="main-content">
-    <!-- SIDEBAR -->
-    <div class="sidebar">
-      <div class="nav-item active" onclick="showSection('dashboard')"><span class="nav-icon">📈</span>Dashboard</div>
-      <div class="nav-item" onclick="showSection('upload')"><span class="nav-icon">📂</span>Data Input</div>
-      <div class="nav-item" onclick="showSection('advisors')"><span class="nav-icon">👥</span>Advisors</div>
-      <div class="nav-item" onclick="showSection('courses')"><span class="nav-icon">🎓</span>Courses</div>
-      <div class="nav-item" onclick="showSection('projections')"><span class="nav-icon">🔮</span>Projections</div>
-      <div class="nav-item" onclick="showSection('risks')"><span class="nav-icon">⚠️</span>Risk Analysis</div>
-      <div class="nav-item" onclick="showSection('aiinsights')"><span class="nav-icon">🤖</span>AI Insights</div>
-      <div class="nav-item" onclick="showSection('settings')"><span class="nav-icon">⚙️</span>Settings</div>
-    </div>
+  <!-- ══ CONTENT ══ -->
+  <div class="content">
 
-    <!-- CONTENT -->
-    <div class="content">
+    <!-- ════ DASHBOARD ════ -->
+    <section id="s-dashboard" class="section active">
+      <div class="section-header">
+        <div class="page-header" style="margin-bottom:0">
+          <div class="page-title">Revenue Overview</div>
+          <div class="page-sub" id="dash-period">No data loaded — click Load Data or try sample data</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-light" onclick="loadSampleData()">✨ Sample Data</button>
+          <button class="btn btn-teal" onclick="showSection('upload')">📂 Load My Data</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title">Month-on-Month Revenue &amp; Collection</div>
+          <div class="chart-wrap"><canvas id="chart-revenue"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Conversion Rate Trend (%)</div>
+          <div class="chart-wrap"><canvas id="chart-conversion"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-row thirds">
+        <div class="card">
+          <div class="card-title">Top Advisor Performance</div>
+          <div id="leaderboard-mini"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Course Revenue Mix</div>
+          <div class="chart-wrap" style="height:200px"><canvas id="chart-pie"></canvas></div>
+          <div id="pie-legend" style="margin-top:12px"></div>
+        </div>
+      </div>
+      <div id="ai-dash-panel" class="ai-panel" style="display:none">
+        <div class="ai-header">
+          <div class="ai-dot"></div>
+          <div class="ai-title">AI Business Summary</div>
+          <span class="ai-badge">GROQ · LLAMA 3</span>
+        </div>
+        <div class="ai-content" id="ai-dash-content"></div>
+      </div>
+    </section>
 
-      <!-- DASHBOARD -->
-      <section id="s-dashboard" class="section active">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px">
-          <div>
-            <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800">Revenue Overview</div>
-            <div style="font-size:13px;color:var(--text2);margin-top:3px" id="dash-period">No data loaded — use sample data or upload</div>
-          </div>
-          <button class="btn btn-accent" onclick="loadSampleData()">Load Sample Data</button>
-        </div>
-        <div class="kpi-grid" id="kpi-grid"></div>
-        <div class="chart-row">
-          <div class="card">
-            <div class="card-title">Month-on-Month Revenue & Collection</div>
-            <div class="chart-wrap"><canvas id="chart-revenue" role="img" aria-label="Monthly revenue and collection trend"></canvas></div>
-          </div>
-          <div class="card">
-            <div class="card-title">Conversion Rate Trend (%)</div>
-            <div class="chart-wrap"><canvas id="chart-conversion" role="img" aria-label="Monthly conversion rate trend"></canvas></div>
-          </div>
-        </div>
-        <div class="chart-row thirds">
-          <div class="card">
-            <div class="card-title">Top Advisor Performance</div>
-            <div id="leaderboard-mini"></div>
-          </div>
-          <div class="card">
-            <div class="card-title">Course Mix</div>
-            <div class="chart-wrap" style="height:200px"><canvas id="chart-pie" role="img" aria-label="Course revenue distribution pie chart"></canvas></div>
-            <div id="pie-legend" style="margin-top:10px"></div>
-          </div>
-        </div>
-        <div id="ai-dash-panel" class="ai-panel" style="display:none">
-          <div class="ai-header"><div class="ai-dot"></div><div class="ai-title">AI Business Summary</div></div>
-          <div class="ai-content" id="ai-dash-content"></div>
-        </div>
-      </section>
+    <!-- ════ DATA INPUT ════ -->
+    <section id="s-upload" class="section">
+      <div class="page-header">
+        <div class="page-title">Data Input</div>
+        <div class="page-sub">Upload your Excel/CSV file or paste data directly. Sample columns: Month, Advisor Name, Course Name, Revenue, Collection, Leads Count, Converted Leads</div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchInputTab(this,'tab-upload')">📊 Upload Excel / CSV</div>
+        <div class="tab" onclick="switchInputTab(this,'tab-paste')">📋 Paste Table Data</div>
+      </div>
 
-      <!-- UPLOAD -->
-      <section id="s-upload" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">Data Input</div>
-        <div class="tabs">
-          <div class="tab active" onclick="switchTab(this,'tab-paste')">Paste Table</div>
-          <div class="tab" onclick="switchTab(this,'tab-upload')">Upload Excel/CSV</div>
+      <!-- UPLOAD TAB (default) -->
+      <div id="tab-upload">
+        <div class="upload-zone" id="drop-zone" onclick="triggerFileInput()">
+          <span class="upload-icon">📁</span>
+          <div class="upload-title">Drop your Excel or CSV file here</div>
+          <div class="upload-sub">Supports .xlsx, .xls, .csv files up to 10MB</div>
+          <div class="upload-btn-hint">🖱 Click to browse files</div>
+          <input type="file" id="file-inp" accept=".xlsx,.xls,.csv" />
         </div>
-        <div id="tab-paste">
-          <div class="card" style="margin-bottom:16px">
-            <div class="card-title">Paste your data (CSV or tab-separated)</div>
-            <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Columns: Month, Advisor Name, Course Name, Revenue, Collection, Leads Count, Converted Leads, Conversion Percentage</div>
-            <textarea class="data-textarea" id="paste-area" placeholder="Month,Advisor Name,Course Name,Revenue,Collection,Leads Count,Converted Leads,Conversion Percentage&#10;Jan 2025,Alice Kumar,Data Science,120000,100000,80,24,30&#10;Jan 2025,Bob Rajan,Full Stack Dev,95000,82000,60,18,30&#10;..."></textarea>
-            <div style="display:flex;gap:10px;margin-top:12px">
-              <button class="btn btn-accent" onclick="parsePastedData()">Process Data →</button>
-              <button class="btn" onclick="loadSampleData()">Load Sample</button>
-            </div>
-          </div>
+        <div class="upload-zone-name" id="upload-file-name"></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-light" onclick="loadSampleData()">✨ Load Sample Data Instead</button>
         </div>
-        <div id="tab-upload" style="display:none">
-          <div class="upload-zone" onclick="document.getElementById('file-inp').click()" id="drop-zone">
-            <div class="upload-icon">📊</div>
-            <div class="upload-title">Drop your Excel or CSV file</div>
-            <div class="upload-sub">Supports .xlsx, .xls, .csv — max 10MB</div>
-            <input type="file" id="file-inp" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFileUpload(event)"/>
-          </div>
-        </div>
-        <div id="data-preview" style="margin-top:24px;display:none">
-          <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:14px">Data Preview</div>
-          <div class="card" style="overflow-x:auto">
-            <div class="table-controls">
-              <span id="row-count" style="font-size:13px;color:var(--text2)"></span>
-              <input class="search-inp" type="text" placeholder="🔍 Filter rows..." oninput="filterTable(this.value)"/>
-            </div>
-            <table class="data-table" id="preview-table"></table>
-          </div>
-        </div>
-      </section>
+      </div>
 
-      <!-- ADVISORS -->
-      <section id="s-advisors" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">Advisor Performance</div>
-        <div class="chart-row">
-          <div class="card">
-            <div class="card-title">Revenue by Advisor</div>
-            <div class="chart-wrap" style="height:320px"><canvas id="chart-advisor-bar" role="img" aria-label="Revenue by advisor bar chart"></canvas></div>
+      <!-- PASTE TAB -->
+      <div id="tab-paste" style="display:none">
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-title">Paste CSV or Tab-Separated Data</div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:10px;padding:8px 12px;background:var(--bg3);border-radius:8px;border:1.5px solid var(--border)">
+            Required columns: <strong>Month</strong>, <strong>Advisor Name</strong>, <strong>Course Name</strong>, <strong>Revenue</strong>, <strong>Collection</strong>, <strong>Leads Count</strong>, <strong>Converted Leads</strong>
           </div>
-          <div class="card">
-            <div class="card-title">Conversion % by Advisor</div>
-            <div class="chart-wrap" style="height:320px"><canvas id="chart-advisor-conv" role="img" aria-label="Conversion rate by advisor bar chart"></canvas></div>
+          <textarea class="data-textarea" id="paste-area" placeholder="Month,Advisor Name,Course Name,Revenue,Collection,Leads Count,Converted Leads&#10;Jan 2025,Alice Kumar,Data Science,120000,100000,80,24&#10;Jan 2025,Bob Rajan,Full Stack Dev,95000,82000,60,18&#10;..."></textarea>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-teal" onclick="parsePastedData()">⚙️ Process Data →</button>
+            <button class="btn btn-light" onclick="loadSampleData()">✨ Load Sample</button>
           </div>
         </div>
-        <div class="card" style="margin-top:16px">
-          <div class="card-title">Full Advisor Leaderboard</div>
-          <div style="overflow-x:auto"><table class="data-table" id="advisor-table"></table></div>
-        </div>
-      </section>
+      </div>
 
-      <!-- COURSES -->
-      <section id="s-courses" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">Course Analytics</div>
-        <div class="chart-row">
-          <div class="card">
-            <div class="card-title">Revenue by Course</div>
-            <div class="chart-wrap" style="height:300px"><canvas id="chart-course-rev" role="img" aria-label="Revenue by course bar chart"></canvas></div>
+      <!-- DATA PREVIEW -->
+      <div id="data-preview" style="margin-top:24px;display:none">
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:14px;color:var(--text)">Data Preview</div>
+        <div class="card" style="overflow-x:auto">
+          <div class="table-controls">
+            <span id="row-count" style="font-size:13px;color:var(--text2);font-weight:600"></span>
+            <input class="search-inp" type="text" placeholder="🔍 Filter rows..." oninput="filterTable(this.value)"/>
           </div>
-          <div class="card">
-            <div class="card-title">Leads vs Conversions by Course</div>
-            <div class="chart-wrap" style="height:300px"><canvas id="chart-course-leads" role="img" aria-label="Leads vs conversions by course"></canvas></div>
-          </div>
+          <table class="data-table" id="preview-table"></table>
         </div>
-        <div class="card" style="margin-top:16px">
-          <div class="card-title">Course Performance Table</div>
-          <div style="overflow-x:auto"><table class="data-table" id="course-table"></table></div>
-        </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- PROJECTIONS -->
-      <section id="s-projections" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">Next Month Projections</div>
-        <div class="proj-grid" id="proj-cards"></div>
-        <div class="chart-row">
-          <div class="card">
-            <div class="card-title">Revenue Forecast (with projection)</div>
-            <div class="chart-wrap"><canvas id="chart-forecast" role="img" aria-label="Revenue forecast with projection"></canvas></div>
-          </div>
-          <div class="card">
-            <div class="card-title">Advisor Target Allocation</div>
-            <div id="advisor-targets"></div>
-          </div>
+    <!-- ════ ADVISORS ════ -->
+    <section id="s-advisors" class="section">
+      <div class="page-header">
+        <div class="page-title">Advisor Performance</div>
+        <div class="page-sub">Individual revenue, collection, and conversion analysis</div>
+      </div>
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title">Revenue by Advisor</div>
+          <div class="chart-wrap" style="height:300px"><canvas id="chart-advisor-bar"></canvas></div>
         </div>
-        <div class="ai-panel" id="ai-proj-panel" style="display:none">
-          <div class="ai-header"><div class="ai-dot"></div><div class="ai-title">AI Projection Insights</div></div>
-          <div class="ai-content" id="ai-proj-content"></div>
+        <div class="card">
+          <div class="card-title">Conversion Rate by Advisor (%)</div>
+          <div class="chart-wrap" style="height:300px"><canvas id="chart-advisor-conv"></canvas></div>
         </div>
-      </section>
+      </div>
+      <div class="card" style="margin-top:4px">
+        <div class="card-title">Full Advisor Leaderboard</div>
+        <div style="overflow-x:auto"><table class="data-table" id="advisor-table"></table></div>
+      </div>
+    </section>
 
-      <!-- RISKS -->
-      <section id="s-risks" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">Risk Analysis</div>
-        <div id="risk-list"></div>
-        <div class="card" style="margin-top:16px">
-          <div class="card-title">Collection Efficiency Heatmap</div>
-          <div id="heatmap"></div>
+    <!-- ════ COURSES ════ -->
+    <section id="s-courses" class="section">
+      <div class="page-header">
+        <div class="page-title">Course Analytics</div>
+        <div class="page-sub">Revenue, leads, and conversion performance by course</div>
+      </div>
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title">Revenue by Course</div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chart-course-rev"></canvas></div>
         </div>
-      </section>
+        <div class="card">
+          <div class="card-title">Leads vs Conversions by Course</div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chart-course-leads"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:4px">
+        <div class="card-title">Course Performance Table</div>
+        <div style="overflow-x:auto"><table class="data-table" id="course-table"></table></div>
+      </div>
+    </section>
 
-      <!-- AI INSIGHTS -->
-      <section id="s-aiinsights" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">AI Intelligence Layer</div>
-        <div class="card" style="margin-bottom:20px">
-          <div class="card-title">Ask AI about your revenue data</div>
-          <div style="display:flex;gap:10px;margin-bottom:16px">
-            <input class="inp" type="text" id="ai-question" placeholder="e.g. Why did revenue decline in March? What should we do next month?" onkeydown="if(event.key==='Enter')askAI()"/>
-            <button class="btn btn-accent" onclick="askAI()">Ask AI ↗</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <button class="btn" style="font-size:12px" onclick="quickAsk('Summarize overall business performance')">📊 Performance Summary</button>
-            <button class="btn" style="font-size:12px" onclick="quickAsk('What are the main growth opportunities?')">🚀 Growth Opportunities</button>
-            <button class="btn" style="font-size:12px" onclick="quickAsk('Identify revenue leakages and weak spots')">🔍 Revenue Leakage</button>
-            <button class="btn" style="font-size:12px" onclick="quickAsk('Generate an executive strategy report')">📝 Executive Report</button>
-          </div>
+    <!-- ════ PROJECTIONS ════ -->
+    <section id="s-projections" class="section">
+      <div class="section-header">
+        <div class="page-header" style="margin-bottom:0">
+          <div class="page-title">Next Month Projections</div>
+          <div class="page-sub">10%+ growth targets with per-advisor breakdown</div>
         </div>
-        <div class="ai-panel">
-          <div class="ai-header"><div class="ai-dot"></div><div class="ai-title">AI Response</div></div>
-          <div class="ai-content" id="ai-main-content">
-            <div style="color:var(--text3);font-size:13px">Load your data and ask a question above, or click a quick prompt to get AI insights...</div>
-          </div>
+        <button class="btn btn-teal" onclick="generateProjectionAI()">🤖 Get AI Projection Insights</button>
+      </div>
+      <div class="proj-grid" id="proj-cards"></div>
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-title">Revenue Forecast (with projection)</div>
+          <div class="chart-wrap"><canvas id="chart-forecast"></canvas></div>
         </div>
-        <div id="insight-history" style="margin-top:16px"></div>
-      </section>
+        <div class="card">
+          <div class="card-title">Advisor Target Allocation</div>
+          <div id="advisor-targets"></div>
+        </div>
+      </div>
+      <div class="ai-panel" id="ai-proj-panel" style="display:none">
+        <div class="ai-header">
+          <div class="ai-dot"></div>
+          <div class="ai-title">AI Projection Insights</div>
+          <span class="ai-badge">GROQ · LLAMA 3</span>
+        </div>
+        <div class="ai-content" id="ai-proj-content"></div>
+      </div>
+    </section>
 
-      <!-- SETTINGS -->
-      <section id="s-settings" class="section">
-        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:22px">Configuration</div>
-        <div class="card" style="max-width:560px">
-          <div class="card-title">Anthropic AI Configuration</div>
-          <div style="font-size:13px;color:var(--text2);margin-bottom:16px">AI Insights use Claude via the Anthropic API. The key is used only in this session.</div>
-          <div class="config-row">
-            <input class="inp" type="password" id="api-key-inp" placeholder="Enter Anthropic API key (sk-ant-...)" value=""/>
-            <button class="btn btn-accent" onclick="saveApiKey()">Save</button>
-          </div>
-          <div id="api-test-result" style="font-size:12px;margin-top:8px"></div>
-          <button class="btn" style="font-size:12px;margin-top:10px" onclick="testApiKey()">🧪 Test Connection</button>
+    <!-- ════ RISKS ════ -->
+    <section id="s-risks" class="section">
+      <div class="page-header">
+        <div class="page-title">Risk Analysis</div>
+        <div class="page-sub">Automatically identified revenue risks and collection inefficiencies</div>
+      </div>
+      <div id="risk-list"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Collection Efficiency by Advisor</div>
+        <div id="heatmap"></div>
+      </div>
+    </section>
+
+    <!-- ════ AI INSIGHTS ════ -->
+    <section id="s-aiinsights" class="section">
+      <div class="page-header">
+        <div class="page-title">AI Intelligence Layer</div>
+        <div class="page-sub">Powered by Groq (Llama 3 8B) — your full dataset is used as context</div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Ask AI about your revenue data</div>
+        <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+          <input class="inp" type="text" id="ai-question" placeholder="e.g. Why did revenue decline? What should we prioritise next month?" onkeydown="if(event.key==='Enter')askAI()" style="flex:1;min-width:240px"/>
+          <button class="btn btn-teal" onclick="askAI()">Ask AI ↗</button>
         </div>
-        <div class="card" style="max-width:560px;margin-top:16px">
-          <div class="card-title">Projection Settings</div>
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px">
-            <span style="font-size:13px;color:var(--text2);width:200px">Minimum growth target (%)</span>
-            <input class="inp" type="number" id="growth-target" value="10" min="1" max="100" style="width:80px"/>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="quickAsk('Summarize overall business performance and key trends')">📊 Performance Summary</button>
+          <button class="quick-btn" onclick="quickAsk('What are the main growth opportunities for next month?')">🚀 Growth Opportunities</button>
+          <button class="quick-btn" onclick="quickAsk('Identify revenue leakages and weak spots in collection')">🔍 Revenue Leakage</button>
+          <button class="quick-btn" onclick="quickAsk('Generate a concise executive strategy report with top 5 action points')">📝 Executive Report</button>
+          <button class="quick-btn" onclick="quickAsk('Which advisor needs coaching and what specific improvements are needed?')">👥 Advisor Coaching</button>
+        </div>
+      </div>
+      <div class="ai-panel">
+        <div class="ai-header">
+          <div class="ai-dot"></div>
+          <div class="ai-title">AI Response</div>
+          <span class="ai-badge">GROQ · LLAMA 3</span>
+        </div>
+        <div class="ai-content" id="ai-main-content">
+          <div style="color:var(--text3);font-size:13px">Load your data and ask a question above, or click a quick prompt to get AI insights. Make sure your Groq API key is saved in Settings.</div>
+        </div>
+      </div>
+      <div id="insight-history" style="margin-top:16px"></div>
+    </section>
+
+    <!-- ════ SETTINGS ════ -->
+    <section id="s-settings" class="section">
+      <div class="page-header">
+        <div class="page-title">Configuration</div>
+        <div class="page-sub">API keys and projection settings</div>
+      </div>
+
+      <div class="card" style="max-width:580px;margin-bottom:16px">
+        <div class="card-title">Groq AI Configuration</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.7">
+          AI Insights use <strong>Groq</strong> (Llama 3 8B) for fast, accurate analysis. Get a free API key at
+          <a href="https://console.groq.com" target="_blank" rel="noopener" style="color:var(--accent2);font-weight:600">console.groq.com</a>.
+          Your key is stored only in this browser session — never sent to any server other than Groq.
+        </div>
+        <div class="config-row">
+          <input class="inp" type="password" id="api-key-inp" placeholder="Enter Groq API key (gsk_...)" style="flex:1"/>
+          <button class="btn btn-teal" onclick="saveApiKey()" style="flex-shrink:0">Save Key</button>
+        </div>
+        <div id="api-test-result" style="font-size:12px;margin-top:8px;min-height:18px"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-light" onclick="testApiKey()">🧪 Test Connection</button>
+          <button class="btn btn-light" onclick="clearApiKey()">🗑 Clear Key</button>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:580px">
+        <div class="card-title">Projection Settings</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <span class="config-label">Minimum growth target (%)</span>
+            <input class="inp" type="number" id="growth-target" value="10" min="1" max="100" style="width:90px"/>
           </div>
-          <div style="display:flex;align-items:center;gap:16px">
-            <span style="font-size:13px;color:var(--text2);width:200px">Growth calculation method</span>
-            <select class="inp" id="growth-method" style="width:160px">
+          <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            <span class="config-label">Growth calculation method</span>
+            <select class="inp" id="growth-method" style="width:180px">
               <option value="avg">Moving Average</option>
               <option value="trend">Linear Trend</option>
-              <option value="last">Last Month + %</option>
+              <option value="last">Last Month + Target %</option>
             </select>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-    </div><!-- /content -->
-  </div><!-- /main-content -->
+  </div><!-- /content -->
+</div><!-- /main-content -->
 </div><!-- /app -->
 
 <div id="toast"></div>
 
 <script>
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 // STATE
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 let DATA = [];
 let CHARTS = {};
-let API_KEY = '';
+let API_KEY = sessionStorage.getItem('reviq_groq_key') || '';
 let insightHistory = [];
 let allRows = [];
 
-// ═══════════════════════════════════════════════
+// Pre-fill API key if saved
+if (API_KEY) {
+  document.getElementById('api-key-inp').value = API_KEY;
+  document.getElementById('groq-status').className = 'tag tag-active';
+  document.getElementById('groq-status').textContent = '⚡ AI Active';
+}
+
+// ═══════════════════════════════════════════════════════════════
 // SAMPLE DATA
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 const SAMPLE = [
   {month:'Jan 2025',advisor:'Priya Sharma',course:'Data Science',revenue:148000,collection:128000,leads:90,converted:27,conv:30},
   {month:'Jan 2025',advisor:'Rahul Nair',course:'Full Stack Dev',revenue:112000,collection:98000,leads:70,converted:19,conv:27},
@@ -415,611 +573,729 @@ const SAMPLE = [
   {month:'May 2025',advisor:'Karthik M',course:'Cloud Computing',revenue:94000,collection:82000,leads:55,converted:14,conv:25},
 ];
 
-// ═══════════════════════════════════════════════
+// Chart colour palette (warm, suits daylight theme)
+const PALETTE = [
+  '#1a7a6e','#c17f24','#8b5e3c','#4e9f3d','#b5451b',
+  '#2e86ab','#7b4f9e','#d4a017','#3d6b4f','#a0522d'
+];
+
+// ═══════════════════════════════════════════════════════════════
 // NAV
-// ═══════════════════════════════════════════════
-function showSection(id){
-  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  const s = document.getElementById('s-'+id);
-  if(s) s.classList.add('active');
+// ═══════════════════════════════════════════════════════════════
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const s = document.getElementById('s-' + id);
+  if (s) s.classList.add('active');
+  const map = { dashboard:0,upload:1,advisors:2,courses:3,projections:4,risks:5,aiinsights:6,settings:7 };
   const navs = document.querySelectorAll('.nav-item');
-  const map = {dashboard:0,upload:1,advisors:2,courses:3,projections:4,risks:5,aiinsights:6,settings:7};
-  if(map[id]!==undefined) navs[map[id]].classList.add('active');
-  // resize charts
-  setTimeout(()=>Object.values(CHARTS).forEach(c=>{try{c.resize()}catch(e){}}),100);
+  if (map[id] !== undefined) navs[map[id]].classList.add('active');
+  setTimeout(() => Object.values(CHARTS).forEach(c => { try { c.resize(); } catch(e){} }), 100);
+  if (id === 'projections' && DATA.length) renderProjections();
+  if (id === 'risks' && DATA.length) renderRisks();
 }
 
-function switchTab(el, id){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+function switchInputTab(el, id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   el.classList.add('active');
-  ['tab-paste','tab-upload'].forEach(tid=>{
-    const el2=document.getElementById(tid);
-    if(el2) el2.style.display = tid===id?'block':'none';
+  ['tab-paste','tab-upload'].forEach(tid => {
+    const el2 = document.getElementById(tid);
+    if (el2) el2.style.display = tid === id ? 'block' : 'none';
   });
 }
 
-// ═══════════════════════════════════════════════
-// SAMPLE DATA LOAD
-// ═══════════════════════════════════════════════
-function loadSampleData(){
-  DATA = SAMPLE.map(r=>({...r}));
+// ═══════════════════════════════════════════════════════════════
+// FILE UPLOAD — FIXED
+// ═══════════════════════════════════════════════════════════════
+function triggerFileInput() {
+  document.getElementById('file-inp').click();
+}
+
+// Attach change listener properly
+document.getElementById('file-inp').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  handleFileUpload(file);
+  // Reset input so same file can be re-uploaded
+  this.value = '';
+});
+
+// Drag-and-drop
+(function() {
+  const dz = document.getElementById('drop-zone');
+  if (!dz) return;
+  dz.addEventListener('dragover', e => {
+    e.preventDefault(); e.stopPropagation();
+    dz.classList.add('drag-over');
+  });
+  dz.addEventListener('dragleave', e => {
+    e.preventDefault();
+    dz.classList.remove('drag-over');
+  });
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); e.stopPropagation();
+    dz.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileUpload(file);
+  });
+})();
+
+function handleFileUpload(file) {
+  if (!file) { toast('⚠️ No file selected', 'warn'); return; }
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['xlsx','xls','csv'].includes(ext)) {
+    toast('❌ Unsupported format. Use .xlsx, .xls or .csv', 'error'); return;
+  }
+  document.getElementById('upload-file-name').textContent = '⏳ Reading: ' + file.name;
+  const reader = new FileReader();
+
+  if (ext === 'csv') {
+    reader.onload = function(ev) {
+      try {
+        const text = ev.target.result;
+        const rows = parseCsvText(text);
+        if (!rows.length) { toast('⚠️ No valid rows found in CSV', 'warn'); return; }
+        DATA = rows; allRows = DATA;
+        document.getElementById('upload-file-name').textContent = '✅ Loaded: ' + file.name;
+        processAndRender();
+        toast('✅ Uploaded ' + DATA.length + ' records from ' + file.name);
+        showSection('dashboard');
+      } catch(err) { toast('❌ CSV error: ' + err.message, 'error'); }
+    };
+    reader.readAsText(file);
+  } else {
+    reader.onload = function(ev) {
+      try {
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        if (!rows.length) { toast('⚠️ Sheet is empty', 'warn'); return; }
+        DATA = mapExcelRows(rows); allRows = DATA;
+        if (!DATA.length) { toast('⚠️ No valid rows found. Check column names.', 'warn'); return; }
+        document.getElementById('upload-file-name').textContent = '✅ Loaded: ' + file.name;
+        processAndRender();
+        toast('✅ Uploaded ' + DATA.length + ' records from ' + file.name);
+        showSection('dashboard');
+      } catch(err) { toast('❌ File error: ' + err.message, 'error'); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function mapExcelRows(rows) {
+  const firstKey = Object.keys(rows[0] || {});
+  const hmap = {};
+  firstKey.forEach(k => {
+    const low = k.toLowerCase().replace(/\s+/g,'_');
+    if (low.includes('month')) hmap.month = k;
+    if (low.includes('advisor')) hmap.advisor = k;
+    if (low.includes('course')) hmap.course = k;
+    if (low.includes('revenue')) hmap.revenue = k;
+    if (low.includes('collection')) hmap.collection = k;
+    if (low.includes('leads') && !low.includes('conv')) hmap.leads = k;
+    if (low.includes('converted')) hmap.converted = k;
+    if (low.includes('conversion') || low.includes('conv_pct') || low.includes('conv_%')) hmap.conv = k;
+  });
+  return rows.map(row => {
+    const r = {
+      month: String(row[hmap.month] || ''),
+      advisor: String(row[hmap.advisor] || 'Unknown'),
+      course: String(row[hmap.course] || 'Unknown'),
+      revenue: parseFloat(String(row[hmap.revenue] || 0).replace(/[^0-9.]/g,'')) || 0,
+      collection: parseFloat(String(row[hmap.collection] || 0).replace(/[^0-9.]/g,'')) || 0,
+      leads: parseInt(row[hmap.leads]) || 0,
+      converted: parseInt(row[hmap.converted]) || 0,
+      conv: parseFloat(row[hmap.conv]) || 0,
+    };
+    if (!r.conv && r.leads > 0) r.conv = Math.round((r.converted / r.leads) * 10000) / 100;
+    return r;
+  }).filter(r => r.month && r.revenue > 0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CSV PASTE PARSE
+// ═══════════════════════════════════════════════════════════════
+function parsePastedData() {
+  const raw = document.getElementById('paste-area').value.trim();
+  if (!raw) { toast('⚠️ Please paste some data first', 'warn'); return; }
+  try {
+    const rows = parseCsvText(raw);
+    if (!rows.length) { toast('⚠️ No valid rows found. Check column names.', 'warn'); return; }
+    DATA = rows; allRows = DATA;
+    processAndRender();
+    toast('✅ Loaded ' + DATA.length + ' records');
+    showSection('dashboard');
+  } catch(e) { toast('❌ Parse error: ' + e.message, 'error'); }
+}
+
+function parseCsvText(raw) {
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l);
+  const sep = lines[0].includes('\t') ? '\t' : ',';
+  const headers = lines[0].split(sep).map(h => h.trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,''));
+  const hmap = {};
+  headers.forEach((h, i) => {
+    if (h.includes('month')) hmap.month = i;
+    if (h.includes('advisor')) hmap.advisor = i;
+    if (h.includes('course')) hmap.course = i;
+    if (h.includes('revenue')) hmap.revenue = i;
+    if (h.includes('collection')) hmap.collection = i;
+    if (h.includes('leads') && !h.includes('conv')) hmap.leads = i;
+    if (h.includes('converted')) hmap.converted = i;
+    if (h.includes('conversion') || h.includes('conv_pct') || h === 'conv') hmap.conv = i;
+  });
+  return lines.slice(1).map(line => {
+    const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g,''));
+    const r = {
+      month: cols[hmap.month] || '',
+      advisor: cols[hmap.advisor] || 'Unknown',
+      course: cols[hmap.course] || 'Unknown',
+      revenue: parseFloat((cols[hmap.revenue] || '0').replace(/[^0-9.]/g,'')) || 0,
+      collection: parseFloat((cols[hmap.collection] || '0').replace(/[^0-9.]/g,'')) || 0,
+      leads: parseInt(cols[hmap.leads]) || 0,
+      converted: parseInt(cols[hmap.converted]) || 0,
+      conv: parseFloat(cols[hmap.conv]) || 0,
+    };
+    if (!r.conv && r.leads > 0) r.conv = Math.round((r.converted / r.leads) * 10000) / 100;
+    return r;
+  }).filter(r => r.month && r.revenue > 0);
+}
+
+function loadSampleData() {
+  DATA = SAMPLE.map(r => ({ ...r }));
   allRows = DATA;
   processAndRender();
   toast('✅ Sample data loaded — 20 records across 5 months');
   showSection('dashboard');
 }
 
-// ═══════════════════════════════════════════════
-// CSV PARSE
-// ═══════════════════════════════════════════════
-function parsePastedData(){
-  const raw = document.getElementById('paste-area').value.trim();
-  if(!raw){toast('⚠️ Please paste some data first','warn');return;}
-  try{
-    const lines = raw.split('\n').map(l=>l.trim()).filter(l=>l);
-    const sep = lines[0].includes('\t')?'\t':',';
-    const headers = lines[0].split(sep).map(h=>h.trim().toLowerCase().replace(/\s+/g,'_'));
-    const hmap = {};
-    headers.forEach((h,i)=>{
-      if(h.includes('month'))hmap.month=i;
-      if(h.includes('advisor'))hmap.advisor=i;
-      if(h.includes('course'))hmap.course=i;
-      if(h.includes('revenue'))hmap.revenue=i;
-      if(h.includes('collection'))hmap.collection=i;
-      if(h.includes('leads')&&!h.includes('conv'))hmap.leads=i;
-      if(h.includes('converted'))hmap.converted=i;
-      if(h.includes('conversion')||h.includes('conv_pct')||h.includes('conv_%'))hmap.conv=i;
-    });
-    DATA = lines.slice(1).map(line=>{
-      const cols = line.split(sep);
-      const r = {
-        month:cols[hmap.month]||'',
-        advisor:cols[hmap.advisor]||'Unknown',
-        course:cols[hmap.course]||'Unknown',
-        revenue:parseFloat((cols[hmap.revenue]||'0').replace(/[^0-9.]/g,''))||0,
-        collection:parseFloat((cols[hmap.collection]||'0').replace(/[^0-9.]/g,''))||0,
-        leads:parseInt(cols[hmap.leads])||0,
-        converted:parseInt(cols[hmap.converted])||0,
-        conv:parseFloat(cols[hmap.conv])||0,
-      };
-      if(!r.conv && r.leads>0) r.conv = Math.round((r.converted/r.leads)*100*100)/100;
-      return r;
-    }).filter(r=>r.month&&r.revenue>0);
-    if(!DATA.length){toast('⚠️ No valid rows found. Check column names.','warn');return;}
-    allRows = DATA;
-    processAndRender();
-    toast(`✅ Loaded ${DATA.length} records`);
-    showSection('dashboard');
-  }catch(e){toast('❌ Parse error: '+e.message,'error');}
-}
-
-// ═══════════════════════════════════════════════
-// EXCEL/CSV UPLOAD
-// ═══════════════════════════════════════════════
-function handleFileUpload(e){
-  const file = e.target.files[0];
-  if(!file){return;}
-  const reader = new FileReader();
-  reader.onload = function(ev){
-    try{
-      const wb = XLSX.read(ev.target.result,{type:'array'});
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws,{defval:''});
-      const hmap = {};
-      const firstKey = Object.keys(rows[0]||{});
-      firstKey.forEach(k=>{
-        const low = k.toLowerCase().replace(/\s+/g,'_');
-        if(low.includes('month'))hmap.month=k;
-        if(low.includes('advisor'))hmap.advisor=k;
-        if(low.includes('course'))hmap.course=k;
-        if(low.includes('revenue'))hmap.revenue=k;
-        if(low.includes('collection'))hmap.collection=k;
-        if(low.includes('leads')&&!low.includes('conv'))hmap.leads=k;
-        if(low.includes('converted'))hmap.converted=k;
-        if(low.includes('conversion')||low.includes('conv'))hmap.conv=k;
-      });
-      DATA = rows.map(row=>{
-        const r={
-          month:String(row[hmap.month]||''),
-          advisor:String(row[hmap.advisor]||'Unknown'),
-          course:String(row[hmap.course]||'Unknown'),
-          revenue:parseFloat(String(row[hmap.revenue]||0).replace(/[^0-9.]/g,''))||0,
-          collection:parseFloat(String(row[hmap.collection]||0).replace(/[^0-9.]/g,''))||0,
-          leads:parseInt(row[hmap.leads])||0,
-          converted:parseInt(row[hmap.converted])||0,
-          conv:parseFloat(row[hmap.conv])||0,
-        };
-        if(!r.conv && r.leads>0) r.conv = Math.round((r.converted/r.leads)*100*100)/100;
-        return r;
-      }).filter(r=>r.month&&r.revenue>0);
-      if(!DATA.length){toast('⚠️ No valid rows found','warn');return;}
-      allRows = DATA;
-      processAndRender();
-      toast(`✅ Uploaded ${DATA.length} records from ${file.name}`);
-      showSection('dashboard');
-    }catch(err){toast('❌ File error: '+err.message,'error');}
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-// drag and drop
-(function(){
-  const dz = document.getElementById('drop-zone');
-  if(!dz)return;
-  dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--accent)'});
-  dz.addEventListener('dragleave',()=>{dz.style.borderColor='var(--border2)'});
-  dz.addEventListener('drop',e=>{
-    e.preventDefault();dz.style.borderColor='var(--border2)';
-    const file = e.dataTransfer.files[0];
-    if(file){
-      const inp = document.getElementById('file-inp');
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      inp.files = dt.files;
-      handleFileUpload({target:{files:[file]}});
-    }
-  });
-})();
-
-// ═══════════════════════════════════════════════
-// DATA AGGREGATION
-// ═══════════════════════════════════════════════
-function getMonthlyAgg(){
+// ═══════════════════════════════════════════════════════════════
+// AGGREGATIONS
+// ═══════════════════════════════════════════════════════════════
+function getMonthlyAgg() {
   const map = {};
-  DATA.forEach(r=>{
-    if(!map[r.month]) map[r.month]={revenue:0,collection:0,leads:0,converted:0};
-    map[r.month].revenue+=r.revenue;
-    map[r.month].collection+=r.collection;
-    map[r.month].leads+=r.leads;
-    map[r.month].converted+=r.converted;
+  DATA.forEach(r => {
+    if (!map[r.month]) map[r.month] = { revenue:0, collection:0, leads:0, converted:0 };
+    map[r.month].revenue += r.revenue;
+    map[r.month].collection += r.collection;
+    map[r.month].leads += r.leads;
+    map[r.month].converted += r.converted;
   });
-  const months = Object.keys(map).sort();
-  return months.map(m=>({
-    month:m,
-    revenue:map[m].revenue,
-    collection:map[m].collection,
-    leads:map[m].leads,
-    converted:map[m].converted,
-    conv:map[m].leads>0?Math.round((map[m].converted/map[m].leads)*10000)/100:0,
-    collRate:map[m].revenue>0?Math.round((map[m].collection/map[m].revenue)*10000)/100:0,
+  return Object.keys(map).sort().map(m => ({
+    month: m,
+    revenue: map[m].revenue,
+    collection: map[m].collection,
+    leads: map[m].leads,
+    converted: map[m].converted,
+    conv: map[m].leads > 0 ? Math.round((map[m].converted / map[m].leads) * 10000) / 100 : 0,
+    collRate: map[m].revenue > 0 ? Math.round((map[m].collection / map[m].revenue) * 10000) / 100 : 0,
   }));
 }
 
-function getAdvisorAgg(){
+function getAdvisorAgg() {
   const map = {};
-  DATA.forEach(r=>{
-    if(!map[r.advisor]) map[r.advisor]={revenue:0,collection:0,leads:0,converted:0};
-    map[r.advisor].revenue+=r.revenue;
-    map[r.advisor].collection+=r.collection;
-    map[r.advisor].leads+=r.leads;
-    map[r.advisor].converted+=r.converted;
+  DATA.forEach(r => {
+    if (!map[r.advisor]) map[r.advisor] = { revenue:0, collection:0, leads:0, converted:0 };
+    map[r.advisor].revenue += r.revenue;
+    map[r.advisor].collection += r.collection;
+    map[r.advisor].leads += r.leads;
+    map[r.advisor].converted += r.converted;
   });
-  return Object.entries(map).map(([name,d])=>({
-    name,
-    revenue:d.revenue,
-    collection:d.collection,
-    leads:d.leads,
-    converted:d.converted,
-    conv:d.leads>0?Math.round((d.converted/d.leads)*10000)/100:0,
-    collRate:d.revenue>0?Math.round((d.collection/d.revenue)*10000)/100:0,
-  })).sort((a,b)=>b.revenue-a.revenue);
+  return Object.entries(map).map(([name, d]) => ({
+    name, revenue: d.revenue, collection: d.collection, leads: d.leads, converted: d.converted,
+    conv: d.leads > 0 ? Math.round((d.converted / d.leads) * 10000) / 100 : 0,
+    collRate: d.revenue > 0 ? Math.round((d.collection / d.revenue) * 10000) / 100 : 0,
+  })).sort((a, b) => b.revenue - a.revenue);
 }
 
-function getCourseAgg(){
+function getCourseAgg() {
   const map = {};
-  DATA.forEach(r=>{
-    if(!map[r.course]) map[r.course]={revenue:0,collection:0,leads:0,converted:0};
-    map[r.course].revenue+=r.revenue;
-    map[r.course].collection+=r.collection;
-    map[r.course].leads+=r.leads;
-    map[r.course].converted+=r.converted;
+  DATA.forEach(r => {
+    if (!map[r.course]) map[r.course] = { revenue:0, collection:0, leads:0, converted:0 };
+    map[r.course].revenue += r.revenue;
+    map[r.course].collection += r.collection;
+    map[r.course].leads += r.leads;
+    map[r.course].converted += r.converted;
   });
-  const total = Object.values(map).reduce((s,v)=>s+v.revenue,0);
-  return Object.entries(map).map(([name,d])=>({
-    name,
-    revenue:d.revenue,
-    share:total>0?Math.round((d.revenue/total)*1000)/10:0,
-    collection:d.collection,
-    leads:d.leads,
-    converted:d.converted,
-    conv:d.leads>0?Math.round((d.converted/d.leads)*10000)/100:0,
-  })).sort((a,b)=>b.revenue-a.revenue);
+  const total = Object.values(map).reduce((s, v) => s + v.revenue, 0);
+  return Object.entries(map).map(([name, d]) => ({
+    name, revenue: d.revenue,
+    share: total > 0 ? Math.round((d.revenue / total) * 1000) / 10 : 0,
+    collection: d.collection, leads: d.leads, converted: d.converted,
+    conv: d.leads > 0 ? Math.round((d.converted / d.leads) * 10000) / 100 : 0,
+  })).sort((a, b) => b.revenue - a.revenue);
 }
 
-// ═══════════════════════════════════════════════
-// PROJECTIONS
-// ═══════════════════════════════════════════════
-function calcProjections(){
-  const monthly = getMonthlyAgg();
-  if(!monthly.length) return null;
-  const growthTarget = parseFloat(document.getElementById('growth-target').value)||10;
-  const method = document.getElementById('growth-method').value;
-  const last = monthly[monthly.length-1];
-  let growthRate;
-  if(method==='last'){
-    growthRate = growthTarget;
-  } else if(method==='avg' && monthly.length>1){
-    const rates = [];
-    for(let i=1;i<monthly.length;i++){
-      if(monthly[i-1].revenue>0) rates.push(((monthly[i].revenue-monthly[i-1].revenue)/monthly[i-1].revenue)*100);
-    }
-    const avg = rates.reduce((s,v)=>s+v,0)/rates.length;
-    growthRate = Math.max(growthTarget, avg);
-  } else {
-    growthRate = growthTarget;
-  }
-  const projRev = Math.round(last.revenue * (1 + growthRate/100));
-  const avgCollRate = monthly.reduce((s,v)=>s+v.collRate,0)/monthly.length;
-  const projColl = Math.round(projRev * (avgCollRate/100));
-  const avgConv = monthly.reduce((s,v)=>s+v.conv,0)/monthly.length;
-  const projConv = Math.round(avgConv * 10)/10;
-  return {projRev,projColl,projConv,growthRate:Math.round(growthRate*10)/10,last,monthly,growthTarget};
-}
-
-// ═══════════════════════════════════════════════
-// RISK ANALYSIS
-// ═══════════════════════════════════════════════
-function getRisks(){
-  const monthly = getMonthlyAgg();
-  const advisors = getAdvisorAgg();
-  const risks = [];
-  if(monthly.length>=2){
-    const last = monthly[monthly.length-1];
-    const prev = monthly[monthly.length-2];
-    if(last.revenue < prev.revenue){
-      const drop = Math.round((prev.revenue-last.revenue)/prev.revenue*100);
-      risks.push({level:'high',title:'Revenue Decline Detected',desc:`Revenue dropped by ${drop}% in ${last.month} vs ${prev.month}. Immediate action required.`});
-    }
-    if(last.collRate < 70){
-      risks.push({level:'high',title:'Low Collection Rate',desc:`Collection efficiency is ${last.collRate}% — below the 70% healthy threshold. Revenue leakage is significant.`});
-    }
-    if(last.conv < 20){
-      risks.push({level:'med',title:'Low Conversion Alert',desc:`Conversion rate is ${last.conv}% in ${last.month}. Industry benchmark is 25-35%. Pipeline quality needs review.`});
-    }
-  }
-  advisors.forEach(a=>{
-    if(a.conv < 15){
-      risks.push({level:'med',title:`Low Conversion: ${a.name}`,desc:`${a.name} has only ${a.conv}% conversion rate. Coaching or lead quality review recommended.`});
-    }
-  });
-  if(risks.length===0){
-    risks.push({level:'low',title:'No Critical Risks',desc:'All key metrics are within healthy ranges. Keep monitoring trends.'});
-  }
-  return risks;
-}
-
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 // PROCESS & RENDER
-// ═══════════════════════════════════════════════
-function processAndRender(){
-  if(!DATA.length) return;
+// ═══════════════════════════════════════════════════════════════
+function processAndRender() {
+  if (!DATA.length) return;
   renderKPIs();
   renderCharts();
   renderLeaderboard();
   renderAdvisorSection();
   renderCourseSection();
-  renderProjections();
-  renderRisks();
-  renderPreviewTable();
-  updateDashPeriod();
-  autoAIInsight();
+  renderDataPreview();
+  if (API_KEY) generateDashboardAI();
 }
 
-function updateDashPeriod(){
-  const months = [...new Set(DATA.map(r=>r.month))].sort();
-  const el = document.getElementById('dash-period');
-  if(el) el.textContent = `${months.length} months • ${months[0]} → ${months[months.length-1]} • ${DATA.length} records`;
-}
-
-// ═══════════════════════════════════════════════
-// KPIs
-// ═══════════════════════════════════════════════
-function renderKPIs(){
+// ── KPIs
+function renderKPIs() {
   const monthly = getMonthlyAgg();
-  if(!monthly.length) return;
-  const last = monthly[monthly.length-1];
-  const prev = monthly.length>1?monthly[monthly.length-2]:null;
-  const totalRev = DATA.reduce((s,r)=>s+r.revenue,0);
-  const totalColl = DATA.reduce((s,r)=>s+r.collection,0);
-  const avgConv = Math.round(monthly.reduce((s,v)=>s+v.conv,0)/monthly.length*10)/10;
-  const collRate = Math.round((totalColl/totalRev)*1000)/10;
-  const revDelta = prev?Math.round(((last.revenue-prev.revenue)/prev.revenue)*1000)/10:0;
-  const collDelta = prev?Math.round(((last.collection-prev.collection)/prev.collection)*1000)/10:0;
-  const grid = document.getElementById('kpi-grid');
-  grid.innerHTML = `
-    <div class="kpi blue">
-      <div class="kpi-label">Total Revenue</div>
-      <div class="kpi-val">₹${fmtNum(totalRev)}</div>
-      <div class="kpi-delta ${revDelta>=0?'delta-up':'delta-down'}">${revDelta>=0?'▲':'▼'} ${Math.abs(revDelta)}% vs last month</div>
-    </div>
-    <div class="kpi green">
-      <div class="kpi-label">Total Collection</div>
-      <div class="kpi-val">₹${fmtNum(totalColl)}</div>
-      <div class="kpi-delta ${collDelta>=0?'delta-up':'delta-down'}">${collDelta>=0?'▲':'▼'} ${Math.abs(collDelta)}% vs last month</div>
-    </div>
-    <div class="kpi amber">
-      <div class="kpi-label">Avg Conversion</div>
-      <div class="kpi-val">${avgConv}%</div>
-      <div class="kpi-delta" style="color:var(--text3)">${monthly.length} months analyzed</div>
-    </div>
-    <div class="kpi pink">
-      <div class="kpi-label">Collection Rate</div>
-      <div class="kpi-val">${collRate}%</div>
-      <div class="kpi-delta" style="color:var(--text3)">${collRate>=80?'🟢 Healthy':'🔴 Needs attention'}</div>
-    </div>
-    <div class="kpi blue">
-      <div class="kpi-label">Last Month Revenue</div>
+  if (!monthly.length) return;
+  const last = monthly[monthly.length - 1];
+  const prev = monthly.length > 1 ? monthly[monthly.length - 2] : null;
+  const totalRev = monthly.reduce((s, m) => s + m.revenue, 0);
+  const totalColl = monthly.reduce((s, m) => s + m.collection, 0);
+  const mom = prev ? ((last.revenue - prev.revenue) / prev.revenue * 100).toFixed(1) : null;
+  const momHtml = mom !== null
+    ? `<span class="${parseFloat(mom) >= 0 ? 'delta-up' : 'delta-down'}">${parseFloat(mom) >= 0 ? '▲' : '▼'} ${Math.abs(mom)}% vs prev month</span>`
+    : '<span class="delta-neutral">First month on record</span>';
+  const convColor = last.conv >= 30 ? 'delta-up' : last.conv >= 20 ? 'delta-neutral' : 'delta-down';
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi kpi-accent">
+      <div class="kpi-bg-icon">💰</div>
+      <div class="kpi-label">Latest Month Revenue</div>
       <div class="kpi-val">₹${fmtNum(last.revenue)}</div>
-      <div class="kpi-delta" style="color:var(--text3)">${last.month}</div>
+      <div class="kpi-delta">${momHtml}</div>
     </div>
-    <div class="kpi green">
-      <div class="kpi-label">Unique Advisors</div>
-      <div class="kpi-val">${new Set(DATA.map(r=>r.advisor)).size}</div>
-      <div class="kpi-delta" style="color:var(--text3)">${new Set(DATA.map(r=>r.course)).size} courses</div>
+    <div class="kpi kpi-accent2">
+      <div class="kpi-bg-icon">🏦</div>
+      <div class="kpi-label">Latest Collection</div>
+      <div class="kpi-val">₹${fmtNum(last.collection)}</div>
+      <div class="kpi-delta"><span class="${last.collRate >= 80 ? 'delta-up' : last.collRate >= 65 ? 'delta-neutral' : 'delta-down'}">${last.collRate}% collection rate</span></div>
+    </div>
+    <div class="kpi kpi-accent3">
+      <div class="kpi-bg-icon">🎯</div>
+      <div class="kpi-label">Conversion Rate</div>
+      <div class="kpi-val">${last.conv}%</div>
+      <div class="kpi-delta"><span class="${convColor}">${last.converted} of ${last.leads} leads</span></div>
+    </div>
+    <div class="kpi kpi-accent4">
+      <div class="kpi-bg-icon">📊</div>
+      <div class="kpi-label">Total Revenue (All Time)</div>
+      <div class="kpi-val">₹${fmtNum(totalRev)}</div>
+      <div class="kpi-delta"><span class="delta-neutral">₹${fmtNum(totalColl)} collected</span></div>
     </div>
   `;
+  document.getElementById('dash-period').textContent =
+    `${monthly.length} months of data · ${monthly[0].month} → ${last.month}`;
 }
 
-// ═══════════════════════════════════════════════
-// CHARTS
-// ═══════════════════════════════════════════════
-const COLORS = ['#6c63ff','#38bdf8','#22d3a0','#fbbf24','#f472b6','#a78bfa','#34d399','#fb923c'];
-
-function destroyChart(id){
-  if(CHARTS[id]){try{CHARTS[id].destroy();}catch(e){} delete CHARTS[id];}
+// ── CHARTS
+function mkChart(id, cfg) {
+  if (CHARTS[id]) CHARTS[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  CHARTS[id] = new Chart(ctx, cfg);
 }
 
-function renderCharts(){
+const gridColor = 'rgba(1,62,55,0.07)';
+const tickColor = '#5a9488';
+const baseScales = {
+  x: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } },
+  y: { grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 11 } } }
+};
+
+function renderCharts() {
   const monthly = getMonthlyAgg();
-  const labels = monthly.map(m=>m.month);
-  const revData = monthly.map(m=>m.revenue);
-  const collData = monthly.map(m=>m.collection);
-  const convData = monthly.map(m=>m.conv);
+  const labels = monthly.map(m => m.month);
 
-  // Revenue + Collection
-  destroyChart('revenue');
-  CHARTS['revenue'] = new Chart(document.getElementById('chart-revenue'),{
-    type:'line',
-    data:{labels,datasets:[
-      {label:'Revenue',data:revData,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,.1)',fill:true,tension:.4,pointBackgroundColor:'#6c63ff',pointRadius:4,borderWidth:2},
-      {label:'Collection',data:collData,borderColor:'#22d3a0',backgroundColor:'rgba(34,211,160,.08)',fill:true,tension:.4,pointBackgroundColor:'#22d3a0',pointRadius:4,borderDash:[5,3],borderWidth:2},
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ₹${fmtNum(c.raw)}`}}},
-      scales:{x:{ticks:{color:'#8890b8',font:{size:11}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8890b8',font:{size:11},callback:v=>'₹'+fmtNum(v)},grid:{color:'rgba(255,255,255,.04)'}}}
+  // Revenue & Collection bar
+  mkChart('chart-revenue', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Revenue', data: monthly.map(m => m.revenue), backgroundColor: '#1a7a6e', borderRadius: 5, borderSkipped: false },
+        { label: 'Collection', data: monthly.map(m => m.collection), backgroundColor: '#c17f24', borderRadius: 5, borderSkipped: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickColor, font: { size: 12 } } } },
+      scales: {
+        x: baseScales.x,
+        y: { ...baseScales.y, ticks: { ...baseScales.y.ticks, callback: v => '₹' + fmtNum(v) } }
+      }
     }
   });
 
-  // Conversion
-  destroyChart('conversion');
-  CHARTS['conversion'] = new Chart(document.getElementById('chart-conversion'),{
-    type:'bar',
-    data:{labels,datasets:[{label:'Conversion %',data:convData,backgroundColor:convData.map(v=>v>=25?'rgba(34,211,160,.7)':v>=15?'rgba(251,191,36,.7)':'rgba(248,113,113,.7)'),borderRadius:6}]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{x:{ticks:{color:'#8890b8',font:{size:11}},grid:{display:false}},y:{ticks:{color:'#8890b8',font:{size:11},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'},min:0}}
+  // Conversion trend line
+  mkChart('chart-conversion', {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Conversion %',
+        data: monthly.map(m => m.conv),
+        borderColor: '#8b5e3c', backgroundColor: 'rgba(139,94,60,0.12)',
+        fill: true, tension: 0.4, pointRadius: 5, pointBackgroundColor: '#8b5e3c', borderWidth: 2.5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickColor, font: { size: 12 } } } },
+      scales: {
+        x: baseScales.x,
+        y: { ...baseScales.y, ticks: { ...baseScales.y.ticks, callback: v => v + '%' } }
+      }
     }
   });
 
-  // Pie
+  // Pie chart
   const courses = getCourseAgg();
-  const pieLabels = courses.map(c=>c.name);
-  const pieData = courses.map(c=>c.revenue);
-  destroyChart('pie');
-  CHARTS['pie'] = new Chart(document.getElementById('chart-pie'),{
-    type:'doughnut',
-    data:{labels:pieLabels,datasets:[{data:pieData,backgroundColor:COLORS.slice(0,pieLabels.length),borderWidth:0,hoverOffset:6}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ₹${fmtNum(c.raw)} (${courses[c.dataIndex].share}%)`}}}
+  mkChart('chart-pie', {
+    type: 'doughnut',
+    data: {
+      labels: courses.map(c => c.name),
+      datasets: [{ data: courses.map(c => c.revenue), backgroundColor: PALETTE.slice(0, courses.length), borderWidth: 2, borderColor: '#fffbea' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: { legend: { display: false } }
     }
   });
-  const legend = document.getElementById('pie-legend');
-  if(legend) legend.innerHTML = courses.map((c,i)=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:12px;color:var(--text2)"><span style="width:8px;height:8px;border-radius:2px;background:${COLORS[i]};flex-shrink:0"></span>${c.name} <span style="color:var(--text3);margin-left:auto">${c.share}%</span></div>`).join('');
+  const pieLegend = document.getElementById('pie-legend');
+  if (pieLegend) {
+    pieLegend.innerHTML = courses.map((c, i) =>
+      `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px">
+        <span style="width:10px;height:10px;border-radius:2px;background:${PALETTE[i%PALETTE.length]};flex-shrink:0"></span>
+        <span style="color:var(--text2)">${c.name}</span>
+        <span style="margin-left:auto;font-weight:700;color:var(--text)">${c.share}%</span>
+      </div>`
+    ).join('');
+  }
 }
 
-function renderLeaderboard(){
-  const advisors = getAdvisorAgg().slice(0,5);
-  const max = advisors[0]?.revenue||1;
+// ── LEADERBOARD
+function renderLeaderboard() {
+  const advisors = getAdvisorAgg();
+  const maxRev = advisors[0]?.revenue || 1;
   const el = document.getElementById('leaderboard-mini');
-  if(!el) return;
-  el.innerHTML = advisors.map((a,i)=>`
+  if (!el) return;
+  el.innerHTML = advisors.slice(0, 5).map((a, i) => `
     <div class="leader-item">
-      <div class="leader-rank ${i<3?'top':''}">${i+1}</div>
+      <div class="leader-rank ${i===0?'top':(i<3?'leader-rank':'')}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)}</div>
       <div class="leader-info">
         <div class="leader-name">${a.name}</div>
-        <div class="leader-bar"><div class="leader-fill" style="width:${Math.round(a.revenue/max*100)}%"></div></div>
-        <div style="font-size:11px;color:var(--text3);margin-top:3px">${a.conv}% conv · ${a.collRate}% coll</div>
+        <div class="leader-bar"><div class="leader-fill" style="width:${(a.revenue/maxRev*100).toFixed(1)}%"></div></div>
       </div>
       <div class="leader-val">₹${fmtNum(a.revenue)}</div>
     </div>
   `).join('');
 }
 
-// ═══════════════════════════════════════════════
-// ADVISOR SECTION
-// ═══════════════════════════════════════════════
-function renderAdvisorSection(){
+// ── ADVISOR SECTION
+function renderAdvisorSection() {
   const advisors = getAdvisorAgg();
-  const names = advisors.map(a=>a.name);
-  const revs = advisors.map(a=>a.revenue);
-  const convs = advisors.map(a=>a.conv);
-  const barH = Math.max(240, names.length*52+80);
+  const maxRev = advisors[0]?.revenue || 1;
+  const labels = advisors.map(a => a.name);
 
-  destroyChart('advisor-bar');
-  const aBarEl = document.getElementById('chart-advisor-bar');
-  if(aBarEl){
-    aBarEl.parentElement.style.height = barH+'px';
-    CHARTS['advisor-bar'] = new Chart(aBarEl,{
-      type:'bar',
-      data:{labels:names,datasets:[{label:'Revenue',data:revs,backgroundColor:'rgba(108,99,255,.7)',borderRadius:6,indexAxis:'y'}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'₹'+fmtNum(c.raw)}}},
-        scales:{x:{ticks:{color:'#8890b8',callback:v=>'₹'+fmtNum(v)},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8890b8'},grid:{display:false}}}
+  mkChart('chart-advisor-bar', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Revenue', data: advisors.map(a => a.revenue), backgroundColor: advisors.map((_, i) => PALETTE[i % PALETTE.length]), borderRadius: 5 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ...baseScales.x, ticks: { ...baseScales.x.ticks, callback: v => '₹' + fmtNum(v) } },
+        y: baseScales.y
       }
-    });
-  }
+    }
+  });
 
-  destroyChart('advisor-conv');
-  const aConvEl = document.getElementById('chart-advisor-conv');
-  if(aConvEl){
-    aConvEl.parentElement.style.height = barH+'px';
-    CHARTS['advisor-conv'] = new Chart(aConvEl,{
-      type:'bar',
-      data:{labels:names,datasets:[{label:'Conversion %',data:convs,backgroundColor:convs.map(v=>v>=25?'rgba(34,211,160,.7)':v>=15?'rgba(251,191,36,.7)':'rgba(248,113,113,.7)'),borderRadius:6,indexAxis:'y'}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false}},
-        scales:{x:{ticks:{color:'#8890b8',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,.04)'},min:0},y:{ticks:{color:'#8890b8'},grid:{display:false}}}
+  mkChart('chart-advisor-conv', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Conv %', data: advisors.map(a => a.conv), backgroundColor: advisors.map((_, i) => PALETTE[i % PALETTE.length]), borderRadius: 5 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ...baseScales.x, ticks: { ...baseScales.x.ticks, callback: v => v + '%' } },
+        y: baseScales.y
       }
-    });
-  }
+    }
+  });
 
-  // Table
-  const tbl = document.getElementById('advisor-table');
-  if(tbl) tbl.innerHTML = `<thead><tr><th>Rank</th><th>Advisor</th><th>Revenue</th><th>Collection</th><th>Coll Rate</th><th>Leads</th><th>Converted</th><th>Conv %</th></tr></thead><tbody>${
-    advisors.map((a,i)=>`<tr>
-      <td><span class="badge ${i<3?'badge-amber':'badge-blue'}">#${i+1}</span></td>
-      <td style="font-weight:500;color:var(--text)">${a.name}</td>
-      <td>₹${fmtNum(a.revenue)}</td>
-      <td>₹${fmtNum(a.collection)}</td>
-      <td><span class="badge ${a.collRate>=80?'badge-green':a.collRate>=60?'badge-amber':'badge-red'}">${a.collRate}%</span></td>
-      <td>${a.leads}</td>
-      <td>${a.converted}</td>
-      <td><span class="badge ${a.conv>=25?'badge-green':a.conv>=15?'badge-amber':'badge-red'}">${a.conv}%</span></td>
-    </tr>`).join('')
-  }</tbody>`;
+  const table = document.getElementById('advisor-table');
+  if (table) {
+    table.innerHTML = `
+      <thead><tr>
+        <th>#</th><th>Advisor</th><th>Revenue</th><th>Collection</th><th>Coll. Rate</th>
+        <th>Leads</th><th>Converted</th><th>Conv. %</th><th>Rev Share</th>
+      </tr></thead>
+      <tbody>${advisors.map((a, i) => `
+        <tr>
+          <td><strong>${i+1}</strong></td>
+          <td><strong>${a.name}</strong></td>
+          <td>₹${fmtNum(a.revenue)}</td>
+          <td>₹${fmtNum(a.collection)}</td>
+          <td><span class="badge ${a.collRate>=80?'badge-green':a.collRate>=60?'badge-amber':'badge-red'}">${a.collRate}%</span></td>
+          <td>${a.leads}</td>
+          <td>${a.converted}</td>
+          <td><span class="badge ${a.conv>=30?'badge-green':a.conv>=20?'badge-blue':'badge-amber'}">${a.conv}%</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;min-width:90px">
+              <div class="progress-bar" style="flex:1"><div class="progress-fill" style="width:${(a.revenue/maxRev*100).toFixed(1)}%"></div></div>
+              <span style="font-size:11px;font-weight:600;color:var(--text3)">${(a.revenue/maxRev*100).toFixed(0)}%</span>
+            </div>
+          </td>
+        </tr>
+      `).join('')}</tbody>`;
+  }
 }
 
-// ═══════════════════════════════════════════════
-// COURSE SECTION
-// ═══════════════════════════════════════════════
-function renderCourseSection(){
+// ── COURSE SECTION
+function renderCourseSection() {
   const courses = getCourseAgg();
-  const names = courses.map(c=>c.name);
-  const barH = Math.max(240, names.length*52+80);
+  const labels = courses.map(c => c.name);
 
-  destroyChart('course-rev');
-  const crEl = document.getElementById('chart-course-rev');
-  if(crEl){
-    crEl.parentElement.style.height = barH+'px';
-    CHARTS['course-rev'] = new Chart(crEl,{
-      type:'bar',
-      data:{labels:names,datasets:[{label:'Revenue',data:courses.map(c=>c.revenue),backgroundColor:COLORS.slice(0,names.length).map(c=>c+'b3'),borderRadius:6,indexAxis:'y'}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'₹'+fmtNum(c.raw)}}},
-        scales:{x:{ticks:{color:'#8890b8',callback:v=>'₹'+fmtNum(v)},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8890b8'},grid:{display:false}}}
+  mkChart('chart-course-rev', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Revenue', data: courses.map(c => c.revenue), backgroundColor: courses.map((_, i) => PALETTE[i % PALETTE.length]), borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: baseScales.x,
+        y: { ...baseScales.y, ticks: { ...baseScales.y.ticks, callback: v => '₹' + fmtNum(v) } }
       }
-    });
-  }
+    }
+  });
 
-  destroyChart('course-leads');
-  const clEl = document.getElementById('chart-course-leads');
-  if(clEl){
-    clEl.parentElement.style.height = barH+'px';
-    CHARTS['course-leads'] = new Chart(clEl,{
-      type:'bar',
-      data:{labels:names,datasets:[
-        {label:'Leads',data:courses.map(c=>c.leads),backgroundColor:'rgba(56,189,248,.5)',borderRadius:6},
-        {label:'Converted',data:courses.map(c=>c.converted),backgroundColor:'rgba(34,211,160,.7)',borderRadius:6},
-      ]},
-      options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
-        plugins:{legend:{display:false}},
-        scales:{x:{ticks:{color:'#8890b8'},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8890b8'},grid:{display:false}}}
-      }
-    });
-  }
+  mkChart('chart-course-leads', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Leads', data: courses.map(c => c.leads), backgroundColor: '#1a7a6e', borderRadius: 5 },
+        { label: 'Converted', data: courses.map(c => c.converted), backgroundColor: '#c17f24', borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickColor, font: { size: 12 } } } },
+      scales: { x: baseScales.x, y: baseScales.y }
+    }
+  });
 
-  const tbl = document.getElementById('course-table');
-  if(tbl) tbl.innerHTML = `<thead><tr><th>Course</th><th>Revenue</th><th>Share</th><th>Collection</th><th>Leads</th><th>Converted</th><th>Conv %</th></tr></thead><tbody>${
-    courses.map(c=>`<tr>
-      <td style="font-weight:500;color:var(--text)">${c.name}</td>
-      <td>₹${fmtNum(c.revenue)}</td>
-      <td><span class="badge badge-blue">${c.share}%</span></td>
-      <td>₹${fmtNum(c.collection)}</td>
-      <td>${c.leads}</td>
-      <td>${c.converted}</td>
-      <td><span class="badge ${c.conv>=25?'badge-green':c.conv>=15?'badge-amber':'badge-red'}">${c.conv}%</span></td>
-    </tr>`).join('')
-  }</tbody>`;
+  const table = document.getElementById('course-table');
+  if (table) {
+    table.innerHTML = `
+      <thead><tr>
+        <th>Course</th><th>Revenue</th><th>Rev Share</th><th>Collection</th>
+        <th>Leads</th><th>Converted</th><th>Conv. %</th>
+      </tr></thead>
+      <tbody>${courses.map(c => `
+        <tr>
+          <td><strong>${c.name}</strong></td>
+          <td>₹${fmtNum(c.revenue)}</td>
+          <td><span class="badge badge-blue">${c.share}%</span></td>
+          <td>₹${fmtNum(c.collection)}</td>
+          <td>${c.leads}</td>
+          <td>${c.converted}</td>
+          <td><span class="badge ${c.conv>=30?'badge-green':c.conv>=20?'badge-blue':'badge-amber'}">${c.conv}%</span></td>
+        </tr>
+      `).join('')}</tbody>`;
+  }
 }
 
-// ═══════════════════════════════════════════════
-// PROJECTIONS RENDER
-// ═══════════════════════════════════════════════
-function renderProjections(){
-  const proj = calcProjections();
-  if(!proj) return;
-  const {projRev,projColl,projConv,growthRate,monthly} = proj;
+// ── DATA PREVIEW
+function renderDataPreview() {
+  const preview = document.getElementById('data-preview');
+  const table = document.getElementById('preview-table');
+  const rowCount = document.getElementById('row-count');
+  if (!preview || !table) return;
+  preview.style.display = 'block';
+  rowCount.textContent = DATA.length + ' rows loaded';
+  buildPreviewTable(DATA.slice(0, 50));
+}
 
-  const cards = document.getElementById('proj-cards');
-  if(cards) cards.innerHTML = `
+function buildPreviewTable(rows) {
+  const table = document.getElementById('preview-table');
+  const cols = ['month','advisor','course','revenue','collection','leads','converted','conv'];
+  table.innerHTML = `
+    <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `
+      <tr>
+        <td>${r.month}</td><td>${r.advisor}</td><td>${r.course}</td>
+        <td>₹${fmtNum(r.revenue)}</td><td>₹${fmtNum(r.collection)}</td>
+        <td>${r.leads}</td><td>${r.converted}</td>
+        <td><span class="badge ${r.conv>=30?'badge-green':r.conv>=20?'badge-blue':'badge-amber'}">${r.conv}%</span></td>
+      </tr>
+    `).join('')}</tbody>`;
+}
+
+function filterTable(q) {
+  const filtered = q.trim()
+    ? allRows.filter(r => Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase()))
+    : allRows;
+  document.getElementById('row-count').textContent = filtered.length + ' of ' + allRows.length + ' rows';
+  buildPreviewTable(filtered.slice(0, 100));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PROJECTIONS
+// ═══════════════════════════════════════════════════════════════
+function calcProjections() {
+  const monthly = getMonthlyAgg();
+  if (!monthly.length) return null;
+  const growthTarget = parseFloat(document.getElementById('growth-target').value) || 10;
+  const method = document.getElementById('growth-method').value;
+  const last = monthly[monthly.length - 1];
+  let growthRate;
+  if (method === 'avg' && monthly.length > 1) {
+    const rates = [];
+    for (let i = 1; i < monthly.length; i++) {
+      if (monthly[i-1].revenue > 0)
+        rates.push(((monthly[i].revenue - monthly[i-1].revenue) / monthly[i-1].revenue) * 100);
+    }
+    const avg = rates.reduce((s, v) => s + v, 0) / rates.length;
+    growthRate = Math.max(growthTarget, avg);
+  } else {
+    growthRate = growthTarget;
+  }
+  const projRev = Math.round(last.revenue * (1 + growthRate / 100));
+  const avgCollRate = monthly.reduce((s, v) => s + v.collRate, 0) / monthly.length;
+  const projColl = Math.round(projRev * (avgCollRate / 100));
+  const avgConv = monthly.reduce((s, v) => s + v.conv, 0) / monthly.length;
+  const projConv = Math.round(avgConv * 10) / 10;
+  return { projRev, projColl, projConv, growthRate: Math.round(growthRate*10)/10, last, monthly, growthTarget };
+}
+
+function renderProjections() {
+  const proj = calcProjections();
+  if (!proj) { document.getElementById('proj-cards').innerHTML = '<p style="color:var(--text3)">Load data first.</p>'; return; }
+  const { projRev, projColl, projConv, growthRate, last, monthly } = proj;
+  const gap = projRev - last.revenue;
+
+  document.getElementById('proj-cards').innerHTML = `
     <div class="proj-card">
       <div class="proj-label">Projected Revenue</div>
       <div class="proj-val">₹${fmtNum(projRev)}</div>
-      <div class="proj-note">+${growthRate}% from ${monthly[monthly.length-1].month}</div>
+      <div class="proj-note">+${growthRate}% from ₹${fmtNum(last.revenue)}</div>
     </div>
     <div class="proj-card">
       <div class="proj-label">Projected Collection</div>
       <div class="proj-val">₹${fmtNum(projColl)}</div>
-      <div class="proj-note">Based on avg ${monthly.reduce((s,v)=>s+v.collRate,0)/monthly.length|0}% collection rate</div>
+      <div class="proj-note">Based on ${Math.round(monthly.reduce((s,v)=>s+v.collRate,0)/monthly.length)}% avg rate</div>
     </div>
     <div class="proj-card">
-      <div class="proj-label">Projected Conversion</div>
+      <div class="proj-label">Est. Conversion Rate</div>
       <div class="proj-val">${projConv}%</div>
-      <div class="proj-note">Historical avg conversion</div>
+      <div class="proj-note">Historical average</div>
     </div>
     <div class="proj-card">
-      <div class="proj-label">Growth Rate</div>
-      <div class="proj-val" style="color:var(--green)">+${growthRate}%</div>
-      <div class="proj-note">${growthRate>10?'Above minimum target 🚀':'At minimum target'}</div>
+      <div class="proj-label">Revenue Gap to Close</div>
+      <div class="proj-val" style="color:var(--accent)">₹${fmtNum(gap)}</div>
+      <div class="proj-note">Needed above last month</div>
     </div>
   `;
 
   // Forecast chart
-  const fLabels = [...monthly.map(m=>m.month), 'Next Month (Proj)'];
-  const fRevData = [...monthly.map(m=>m.revenue), null];
-  const fProjData = [...monthly.map(()=>null), projRev];
-  fProjData[monthly.length-1] = monthly[monthly.length-1].revenue;
+  const allLabels = [...monthly.map(m => m.month), 'Next Month (Proj)'];
+  const actualData = [...monthly.map(m => m.revenue), null];
+  const projData = [...monthly.map(() => null), projRev];
+  projData[monthly.length - 1] = last.revenue;
 
-  destroyChart('forecast');
-  CHARTS['forecast'] = new Chart(document.getElementById('chart-forecast'),{
-    type:'line',
-    data:{labels:fLabels,datasets:[
-      {label:'Actual Revenue',data:fRevData,borderColor:'#6c63ff',backgroundColor:'rgba(108,99,255,.1)',fill:true,tension:.4,pointRadius:4,borderWidth:2},
-      {label:'Projected',data:fProjData,borderColor:'#fbbf24',borderDash:[6,4],tension:.4,pointBackgroundColor:'#fbbf24',pointRadius:5,borderWidth:2,backgroundColor:'rgba(251,191,36,.06)',fill:true},
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw?`${c.dataset.label}: ₹${fmtNum(c.raw)}`:null}}},
-      scales:{x:{ticks:{color:'#8890b8',font:{size:11}},grid:{color:'rgba(255,255,255,.04)'}},y:{ticks:{color:'#8890b8',callback:v=>'₹'+fmtNum(v)},grid:{color:'rgba(255,255,255,.04)'}}}
+  mkChart('chart-forecast', {
+    type: 'line',
+    data: {
+      labels: allLabels,
+      datasets: [
+        { label: 'Actual Revenue', data: actualData, borderColor: '#1a7a6e', backgroundColor: 'rgba(26,122,110,0.1)', fill: true, tension: 0.3, pointRadius: 5, pointBackgroundColor: '#1a7a6e', borderWidth: 2.5 },
+        { label: 'Projected', data: projData, borderColor: '#c17f24', borderDash: [7,4], pointRadius: 6, pointBackgroundColor: '#c17f24', backgroundColor: 'transparent', borderWidth: 2.5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickColor, font: { size: 12 } } } },
+      scales: {
+        x: baseScales.x,
+        y: { ...baseScales.y, ticks: { ...baseScales.y.ticks, callback: v => '₹' + fmtNum(v) } }
+      }
     }
   });
 
   // Advisor targets
   const advisors = getAdvisorAgg();
-  const totalRev = advisors.reduce((s,a)=>s+a.revenue,0);
-  const targets = document.getElementById('advisor-targets');
-  if(targets) targets.innerHTML = advisors.map(a=>{
-    const share = totalRev>0?a.revenue/totalRev:0;
-    const target = Math.round(projRev * share);
-    return `<div style="margin-bottom:14px">
-      <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px">
-        <span>${a.name}</span><span style="color:var(--accent2);font-weight:600">₹${fmtNum(target)}</span>
-      </div>
-      <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(share*100)}%"></div></div>
-      <div style="font-size:11px;color:var(--text3);margin-top:3px">${Math.round(share*100)}% allocation</div>
-    </div>`;
-  }).join('');
+  const totalRev = advisors.reduce((s, a) => s + a.revenue, 0);
+  const el = document.getElementById('advisor-targets');
+  if (el) {
+    el.innerHTML = advisors.map(a => {
+      const share = totalRev > 0 ? a.revenue / totalRev : 0;
+      const target = Math.round(projRev * share);
+      const delta = target - Math.round(a.revenue * share * (monthly.length));
+      return `
+        <div style="margin-bottom:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <span style="font-size:13px;font-weight:600;color:var(--text)">${a.name}</span>
+            <span style="font-size:13px;font-weight:800;color:var(--accent2)">₹${fmtNum(target)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:5px">${(share*100).toFixed(1)}% share · current avg ₹${fmtNum(a.revenue / (monthly.length || 1))}/mo</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${(share*100).toFixed(1)}%"></div></div>
+        </div>
+      `;
+    }).join('');
+  }
 }
 
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 // RISKS
-// ═══════════════════════════════════════════════
-function renderRisks(){
+// ═══════════════════════════════════════════════════════════════
+function getRisks() {
+  const monthly = getMonthlyAgg();
+  const advisors = getAdvisorAgg();
+  const risks = [];
+  if (monthly.length >= 2) {
+    const last = monthly[monthly.length - 1];
+    const prev = monthly[monthly.length - 2];
+    if (last.revenue < prev.revenue) {
+      const drop = Math.round((prev.revenue - last.revenue) / prev.revenue * 100);
+      risks.push({ level:'high', icon:'🔴', title:'Revenue Decline Detected', desc:`Revenue dropped by ${drop}% in ${last.month} vs ${prev.month}. Immediate intervention required.` });
+    }
+    if (last.collRate < 70) {
+      risks.push({ level:'high', icon:'🔴', title:'Low Collection Rate', desc:`Collection efficiency is ${last.collRate}% — below the 70% healthy threshold. Significant revenue leakage.` });
+    }
+    if (last.conv < 20) {
+      risks.push({ level:'med', icon:'🟡', title:'Low Conversion Alert', desc:`Conversion rate is ${last.conv}% in ${last.month}. Benchmark is 25–35%. Pipeline quality review needed.` });
+    }
+    if (last.collRate >= 80 && last.conv >= 25 && last.revenue >= prev.revenue) {
+      risks.push({ level:'low', icon:'🟢', title:'Strong Recent Performance', desc:`${last.month} shows healthy revenue (₹${fmtNum(last.revenue)}), ${last.collRate}% collection and ${last.conv}% conversion. Maintain momentum.` });
+    }
+  }
+  advisors.forEach(a => {
+    if (a.conv < 15) {
+      risks.push({ level:'med', icon:'🟡', title:`Low Conversion: ${a.name}`, desc:`${a.name} has only ${a.conv}% conversion rate. Coaching or lead quality review recommended.` });
+    }
+    if (a.collRate < 60) {
+      risks.push({ level:'high', icon:'🔴', title:`Collection Risk: ${a.name}`, desc:`${a.name}'s collection rate is ${a.collRate}%. Outstanding invoices need immediate follow-up.` });
+    }
+  });
+  if (!risks.length) {
+    risks.push({ level:'low', icon:'🟢', title:'No Critical Risks Detected', desc:'All key metrics are within healthy ranges. Continue monitoring trends.' });
+  }
+  return risks;
+}
+
+function renderRisks() {
   const risks = getRisks();
-  const el = document.getElementById('risk-list');
-  if(el) el.innerHTML = risks.map(r=>`
+  document.getElementById('risk-list').innerHTML = risks.map(r => `
     <div class="risk-item ${r.level}">
-      <div class="risk-icon">${r.level==='high'?'🔴':r.level==='med'?'🟡':'🟢'}</div>
+      <div class="risk-icon">${r.icon}</div>
       <div>
         <div class="risk-title">${r.title}</div>
         <div class="risk-desc">${r.desc}</div>
@@ -1027,203 +1303,194 @@ function renderRisks(){
     </div>
   `).join('');
 
-  // Heatmap
   const advisors = getAdvisorAgg();
-  const hm = document.getElementById('heatmap');
-  if(hm) hm.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px">${
-    advisors.map(a=>{
-      const eff = a.collRate;
-      const col = eff>=85?'#22d3a0':eff>=70?'#fbbf24':'#f87171';
-      return `<div style="background:${col}18;border:1px solid ${col}44;border-radius:10px;padding:14px;text-align:center">
-        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">${a.name}</div>
-        <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:${col}">${a.collRate}%</div>
-        <div style="font-size:11px;color:var(--text3)">collection eff.</div>
-      </div>`;
-    }).join('')
-  }</div>`;
+  const heatmap = document.getElementById('heatmap');
+  if (heatmap) {
+    heatmap.innerHTML = advisors.map(a => {
+      const c = a.collRate >= 90 ? '#1a7a6e' : a.collRate >= 75 ? '#c17f24' : a.collRate >= 60 ? '#d4890a' : '#c0392b';
+      return `
+        <div class="heatmap-row">
+          <div class="heatmap-label" title="${a.name}">${a.name}</div>
+          <div class="heatmap-bar-wrap">
+            <div class="heatmap-fill" style="width:${a.collRate}%;background:${c}">${a.collRate}%</div>
+          </div>
+          <div class="heatmap-pct" style="color:${c}">${a.collRate}%</div>
+        </div>
+      `;
+    }).join('');
+  }
 }
 
-// ═══════════════════════════════════════════════
-// PREVIEW TABLE
-// ═══════════════════════════════════════════════
-function renderPreviewTable(){
-  const tbl = document.getElementById('preview-table');
-  if(!tbl) return;
-  const cols = ['month','advisor','course','revenue','collection','leads','converted','conv'];
-  const headers = ['Month','Advisor','Course','Revenue','Collection','Leads','Converted','Conv %'];
-  tbl.innerHTML = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody id="preview-body">${
-    DATA.map(r=>`<tr><td>${r.month}</td><td>${r.advisor}</td><td>${r.course}</td><td>₹${fmtNum(r.revenue)}</td><td>₹${fmtNum(r.collection)}</td><td>${r.leads}</td><td>${r.converted}</td><td>${r.conv}%</td></tr>`).join('')
-  }</tbody>`;
-  const rc = document.getElementById('row-count');
-  if(rc) rc.textContent = `${DATA.length} records`;
-  const dp = document.getElementById('data-preview');
-  if(dp) dp.style.display='block';
+// ═══════════════════════════════════════════════════════════════
+// GROQ AI
+// ═══════════════════════════════════════════════════════════════
+async function callGroq(question, systemContext) {
+  if (!API_KEY) throw new Error('No API key set. Add your Groq key in Settings.');
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + API_KEY
+    },
+    body: JSON.stringify({
+      model: 'llama3-8b-8192',
+      max_tokens: 800,
+      temperature: 0.4,
+      messages: [
+        { role: 'system', content: systemContext || buildDataContext() },
+        { role: 'user', content: question }
+      ]
+    })
+  });
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.choices?.[0]?.message?.content || 'No response.';
 }
 
-function filterTable(q){
-  const rows = document.querySelectorAll('#preview-body tr');
-  const ql = q.toLowerCase();
-  rows.forEach(row=>{row.style.display=row.textContent.toLowerCase().includes(ql)?'':'none'});
-}
-
-// ═══════════════════════════════════════════════
-// AI INTEGRATION — ANTHROPIC API
-// ═══════════════════════════════════════════════
-function getApiKey(){
-  return document.getElementById('api-key-inp').value.trim() || API_KEY || '';
-}
-
-function buildDataContext(){
-  if(!DATA.length) return 'No data loaded yet.';
+function buildDataContext() {
   const monthly = getMonthlyAgg();
   const advisors = getAdvisorAgg();
   const courses = getCourseAgg();
   const proj = calcProjections();
-  const risks = getRisks();
-  return `
-BUSINESS DATA CONTEXT:
-Monthly Performance:
-${monthly.map(m=>`- ${m.month}: Revenue ₹${fmtNum(m.revenue)}, Collection ₹${fmtNum(m.collection)} (${m.collRate}% rate), Conversion ${m.conv}%`).join('\n')}
+  return `You are a Revenue Strategy Analyst for an education/coaching business in India. Analyse the data below and give specific, actionable, number-backed insights. Use ₹ and Indian number formatting.
 
-Advisor Performance (sorted by revenue):
-${advisors.map(a=>`- ${a.name}: ₹${fmtNum(a.revenue)} revenue, ${a.conv}% conversion, ${a.collRate}% collection efficiency`).join('\n')}
+MONTHLY DATA:
+${monthly.map(m => `${m.month}: Revenue ₹${m.revenue.toLocaleString('en-IN')}, Collection ₹${m.collection.toLocaleString('en-IN')} (${m.collRate}%), Leads ${m.leads}, Converted ${m.converted} (${m.conv}%)`).join('\n')}
 
-Course Performance:
-${courses.map(c=>`- ${c.name}: ₹${fmtNum(c.revenue)} (${c.share}% share), ${c.conv}% conversion`).join('\n')}
+ADVISORS:
+${advisors.map(a => `${a.name}: Rev ₹${a.revenue.toLocaleString('en-IN')}, Coll ${a.collRate}%, Conv ${a.conv}%, Leads ${a.leads}, Converted ${a.converted}`).join('\n')}
 
-Projection: Next month target ₹${proj?fmtNum(proj.projRev):'N/A'} (+${proj?proj.growthRate:0}% growth)
+COURSES:
+${courses.map(c => `${c.name}: Rev ₹${c.revenue.toLocaleString('en-IN')}, Share ${c.share}%, Conv ${c.conv}%, Leads ${c.leads}`).join('\n')}
 
-Risk Alerts:
-${risks.map(r=>`- [${r.level.toUpperCase()}] ${r.title}: ${r.desc}`).join('\n')}
-  `.trim();
+${proj ? `NEXT MONTH TARGET: ₹${proj.projRev.toLocaleString('en-IN')} (${proj.growthRate}% growth from ₹${proj.last.revenue.toLocaleString('en-IN')})` : ''}
+
+Be concise, specific, and actionable. Format with bullet points where helpful.`;
 }
 
-async function callClaude(userMessage, systemPrompt){
-  const key = getApiKey();
-  if(!key) {
-    return '⚠️ Please add your Anthropic API key in Settings → AI Configuration to enable AI insights.';
-  }
-  const dataCtx = buildDataContext();
-  const sys = systemPrompt || `You are RevIQ, an expert EdTech revenue strategy analyst. Analyze the business data provided and give concise, actionable executive-level insights. Use bullet points and bold for key findings. Be specific with numbers. Max 3-4 paragraphs.`;
-  const resp = await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({
-      model:'claude-sonnet-4-20250514',
-      max_tokens:1000,
-      system:sys,
-      messages:[{role:'user',content:`${dataCtx}\n\nQUESTION: ${userMessage}`}]
-    })
-  });
-  if(!resp.ok){
-    const err = await resp.json().catch(()=>({}));
-    throw new Error(err.error?.message||`HTTP ${resp.status}`);
-  }
-  const data = await resp.json();
-  return data.content?.map(b=>b.text||'').join('\n')||'No response';
-}
-
-async function autoAIInsight(){
-  const panel = document.getElementById('ai-dash-panel');
-  const content = document.getElementById('ai-dash-content');
-  if(!panel||!content) return;
-  panel.style.display='block';
-  content.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Generating AI business summary…</div>';
-  try{
-    const txt = await callClaude('Give me a brief executive summary of this month\'s performance, key wins, and 2-3 priority actions for next month.');
-    content.innerHTML = formatAIText(txt);
-  }catch(e){
-    content.innerHTML = `<div style="color:var(--text3);font-size:13px">Add your Anthropic API key in Settings to enable AI summaries. The dashboard analytics above are fully functional.</div>`;
-    panel.style.display = DATA.length ? 'block' : 'none';
-  }
-}
-
-async function askAI(){
+async function askAI() {
   const inp = document.getElementById('ai-question');
   const q = inp.value.trim();
-  if(!q){toast('Enter a question first','warn');return;}
-  inp.value='';
+  if (!q) { toast('⚠️ Enter a question first', 'warn'); return; }
+  if (!DATA.length) { toast('⚠️ Load your data first', 'warn'); return; }
+  inp.value = '';
   const content = document.getElementById('ai-main-content');
-  content.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Thinking…</div>';
-  try{
-    const ans = await callClaude(q);
+  content.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Analysing your data with Groq AI…</div>';
+  try {
+    const ans = await callGroq(q);
     content.innerHTML = formatAIText(ans);
-    insightHistory.unshift({q, a:ans, ts: new Date().toLocaleTimeString()});
+    insightHistory.unshift({ q, a: ans, ts: new Date().toLocaleTimeString() });
     renderInsightHistory();
-  }catch(e){
-    content.innerHTML = `<span style="color:var(--red)">Error: ${e.message}</span>`;
+  } catch(e) {
+    content.innerHTML = `<span style="color:var(--red)">❌ ${e.message}</span>`;
   }
 }
 
-function quickAsk(q){
+function quickAsk(q) {
   document.getElementById('ai-question').value = q;
   askAI();
 }
 
-function renderInsightHistory(){
+async function generateDashboardAI() {
+  if (!API_KEY || !DATA.length) return;
+  const panel = document.getElementById('ai-dash-panel');
+  const content = document.getElementById('ai-dash-content');
+  if (panel) panel.style.display = 'block';
+  if (content) content.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Generating business summary…</div>';
+  try {
+    const ans = await callGroq('Provide a 3-sentence business performance summary with the most important insight and one immediate action recommendation.');
+    if (content) content.innerHTML = formatAIText(ans);
+  } catch(e) {
+    if (panel) panel.style.display = 'none';
+  }
+}
+
+async function generateProjectionAI() {
+  const panel = document.getElementById('ai-proj-panel');
+  const content = document.getElementById('ai-proj-content');
+  if (!panel || !content) return;
+  if (!DATA.length) { toast('⚠️ Load data first', 'warn'); return; }
+  panel.style.display = 'block';
+  content.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Generating projection insights…</div>';
+  try {
+    const ans = await callGroq('Based on the historical data, analyse the next month projection target. Is it realistic? Which advisors and courses should be prioritised? Give 3 specific actions to hit the target.');
+    content.innerHTML = formatAIText(ans);
+  } catch(e) {
+    content.innerHTML = `<div style="color:var(--text3)">Add your Groq API key in <strong>Settings</strong> to enable AI projection analysis.</div>`;
+  }
+}
+
+function renderInsightHistory() {
   const el = document.getElementById('insight-history');
-  if(!el||!insightHistory.length) return;
-  el.innerHTML = `<div style="font-size:12px;color:var(--text3);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px">Recent Questions</div>`+
-    insightHistory.slice(0,3).map(h=>`
+  if (!el || !insightHistory.length) return;
+  el.innerHTML = `<div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px">Recent Questions</div>` +
+    insightHistory.slice(0, 3).map(h => `
       <div class="card" style="margin-bottom:10px;cursor:pointer" onclick="document.getElementById('ai-main-content').innerHTML='${escHtml(formatAIText(h.a))}'">
-        <div style="font-size:12px;color:var(--text3);margin-bottom:6px">${h.ts}</div>
-        <div style="font-size:13px;font-weight:500;color:var(--text2)">${h.q}</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:5px">${h.ts}</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text2)">${h.q}</div>
       </div>
     `).join('');
 }
 
-function formatAIText(txt){
+function formatAIText(txt) {
   return txt
-    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g,'<em>$1</em>')
-    .replace(/^- (.+)$/gm,'<li>$1</li>')
-    .replace(/(<li>.*<\/li>)/s,'<ul style="margin:8px 0 8px 20px">$1</ul>')
-    .split('\n\n').map(p=>`<p>${p}</p>`).join('');
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*?<\/li>)+/gs, m => `<ul style="margin:8px 0 8px 18px">${m}</ul>`)
+    .split('\n\n').filter(p => p.trim()).map(p => p.startsWith('<ul') ? p : `<p>${p}</p>`).join('');
 }
 
-async function generateProjectionAI(){
-  const panel = document.getElementById('ai-proj-panel');
-  const content = document.getElementById('ai-proj-content');
-  if(!panel||!content) return;
-  panel.style.display='block';
-  content.innerHTML = '<div class="ai-loading"><div class="spinner"></div>Generating projection insights…</div>';
-  try{
-    const txt = await callClaude('Based on historical data, analyze the next month projection. Explain if the growth target is realistic, which advisors and courses should be prioritized, and what strategies will help hit the target.');
-    content.innerHTML = formatAIText(txt);
-  }catch(e){
-    content.innerHTML = `<div style="color:var(--text3)">Add your API key in Settings to enable AI projection analysis.</div>`;
-  }
+// ═══════════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════════
+function saveApiKey() {
+  const key = document.getElementById('api-key-inp').value.trim();
+  if (!key) { toast('⚠️ Please enter an API key', 'warn'); return; }
+  API_KEY = key;
+  sessionStorage.setItem('reviq_groq_key', key);
+  document.getElementById('groq-status').className = 'tag tag-active';
+  document.getElementById('groq-status').textContent = '⚡ AI Active';
+  toast('✅ Groq API key saved for this session');
 }
 
-// ═══════════════════════════════════════════════
-// API KEY SETTINGS
-// ═══════════════════════════════════════════════
-function saveApiKey(){
-  API_KEY = document.getElementById('api-key-inp').value.trim();
-  toast('✅ API key saved for this session');
+function clearApiKey() {
+  API_KEY = '';
+  sessionStorage.removeItem('reviq_groq_key');
+  document.getElementById('api-key-inp').value = '';
+  document.getElementById('api-test-result').textContent = '';
+  document.getElementById('groq-status').className = 'tag tag-inactive';
+  document.getElementById('groq-status').textContent = '⚡ AI Standby';
+  toast('🗑 API key cleared');
 }
 
-async function testApiKey(){
+async function testApiKey() {
   const res = document.getElementById('api-test-result');
-  if(!res) return;
-  res.textContent = '⏳ Testing…';
+  if (!API_KEY) {
+    const key = document.getElementById('api-key-inp').value.trim();
+    if (!key) { res.textContent = '⚠️ Enter a key first'; res.style.color = 'var(--amber)'; return; }
+    API_KEY = key;
+  }
+  res.textContent = '⏳ Testing connection to Groq…';
   res.style.color = 'var(--text3)';
-  try{
-    await callClaude('Reply with only: "Connected ✓"');
-    res.textContent = '✅ Connection successful — AI insights are active';
+  try {
+    await callGroq('Reply with only: "Connected ✓"', 'You are a test. Reply with only: "Connected ✓"');
+    res.textContent = '✅ Connection successful — Groq AI is active';
     res.style.color = 'var(--green)';
-    document.getElementById('groq-status').textContent = '✅ AI Active';
-  }catch(e){
-    res.textContent = '❌ '+e.message;
+    document.getElementById('groq-status').className = 'tag tag-active';
+    document.getElementById('groq-status').textContent = '⚡ AI Active';
+    sessionStorage.setItem('reviq_groq_key', API_KEY);
+  } catch(e) {
+    res.textContent = '❌ ' + e.message;
     res.style.color = 'var(--red)';
   }
 }
 
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 // EXPORT
-// ═══════════════════════════════════════════════
-function exportReport(){
-  if(!DATA.length){toast('Load data first','warn');return;}
+// ═══════════════════════════════════════════════════════════════
+function exportReport() {
+  if (!DATA.length) { toast('⚠️ Load data first', 'warn'); return; }
   const monthly = getMonthlyAgg();
   const advisors = getAdvisorAgg();
   const courses = getCourseAgg();
@@ -1233,49 +1500,35 @@ function exportReport(){
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(advisors), 'Advisors');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(courses), 'Courses');
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(DATA), 'Raw Data');
-  if(proj) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{
+  if (proj) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{
     'Projected Revenue': proj.projRev,
     'Projected Collection': proj.projColl,
     'Projected Conversion %': proj.projConv,
     'Growth Rate %': proj.growthRate,
   }]), 'Projection');
-  XLSX.writeFile(wb, 'RevIQ_Report_'+new Date().toISOString().slice(0,10)+'.xlsx');
+  XLSX.writeFile(wb, 'RevIQ_Report_' + new Date().toISOString().slice(0,10) + '.xlsx');
   toast('📥 Excel report downloaded');
 }
 
-// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
 // HELPERS
-// ═══════════════════════════════════════════════
-function fmtNum(n){
-  if(n>=10000000) return (n/10000000).toFixed(1)+'Cr';
-  if(n>=100000) return (n/100000).toFixed(1)+'L';
-  if(n>=1000) return (n/1000).toFixed(1)+'K';
+// ═══════════════════════════════════════════════════════════════
+function fmtNum(n) {
+  if (n >= 10000000) return (n / 10000000).toFixed(1) + 'Cr';
+  if (n >= 100000) return (n / 100000).toFixed(1) + 'L';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
   return Math.round(n).toString();
 }
 
-function toast(msg, type='info'){
+function toast(msg, type='info') {
   const el = document.getElementById('toast');
   el.textContent = msg;
-  el.style.borderColor = type==='error'?'var(--red)':type==='warn'?'var(--amber)':'var(--border2)';
+  el.style.background = type === 'error' ? '#c0392b' : type === 'warn' ? '#8b5e3c' : 'var(--text)';
   el.classList.add('show');
-  setTimeout(()=>el.classList.remove('show'), 3500);
+  setTimeout(() => el.classList.remove('show'), 3500);
 }
 
-function escHtml(s){ return s.replace(/'/g,"\\'").replace(/\n/g,'\\n'); }
-
-// Auto-generate projections AI insight when user clicks projections
-const origShowSection = showSection;
-function showSection(id){
-  origShowSection(id);
-  if(id==='projections' && DATA.length) generateProjectionAI();
-}
-
-// Load sample on first open for demo
-setTimeout(()=>{
-  if(!DATA.length){
-    // show welcome state — do not auto-load
-  }
-},100);
+function escHtml(s) { return s.replace(/'/g, "\\'").replace(/\n/g, '\\n'); }
 </script>
 </body>
 </html>
