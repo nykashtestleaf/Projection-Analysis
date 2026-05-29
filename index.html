@@ -625,12 +625,12 @@ function handleFile(file){
   } else {
     reader.onload=ev=>{
       try{
-        const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true,dateNF:'yyyy-mm-dd'});
+        const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true,cellNF:false,raw:true});
         let parsed=[];
         for(const sn of wb.SheetNames){
           const ws=wb.Sheets[sn];
           // Use sheet_to_json with raw:false so dates come as strings
-          const jrows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false,dateNF:'yyyy-mm-dd'});
+          const jrows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});
           if(jrows.length){parsed=parseJsonRows(jrows);if(parsed.length) break;}
         }
         // fallback: sheet_to_csv
@@ -686,30 +686,79 @@ function buildColMap(headers){
   return m;
 }
 
+// Month helpers — never use toLocaleString (browser-dependent output)
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MN_FULL=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const MN_SHORT=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+
+function fmtMonthYear(d){
+  // Always returns "MMM YYYY" e.g. "Mar 2026"
+  if(!(d instanceof Date)||isNaN(d)) return '';
+  return MN[d.getMonth()]+' '+d.getFullYear();
+}
+
 function parseDate(v){
-  if(!v) return '';
-  // Already a date object or ISO string
-  if(v instanceof Date) return v.toISOString().slice(0,7); // YYYY-MM
-  const s=String(v).trim();
-  // ISO format 2026-04-01 or 2026-3-31
-  if(/^\d{4}-\d{1,2}-\d{1,2}/.test(s)){
-    const parts=s.split('-');
-    const d=new Date(parseInt(parts[0]),parseInt(parts[1])-1,parseInt(parts[2]));
-    return d.toLocaleString('en-US',{month:'short',year:'numeric'});
-  }
-  // Excel serial number
+  if(!v&&v!==0) return '';
+  // Native JS Date object (from XLSX cellDates:true)
+  if(v instanceof Date) return fmtMonthYear(v);
+
+  const s=String(v).trim().replace(/"/g,'');
+  if(!s||s==='null'||s==='undefined') return '';
+
+  // Already in our target format "MMM YYYY"
+  const alreadyFmt=/^([A-Za-z]{3})\s+(\d{4})$/.exec(s);
+  if(alreadyFmt) return alreadyFmt[1].charAt(0).toUpperCase()+alreadyFmt[1].slice(1).toLowerCase()+' '+alreadyFmt[2];
+
+  // ISO full: 2026-03-30 or 2026-3-30T00:00:00 etc.
+  const iso=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if(iso) return fmtMonthYear(new Date(+iso[1],+iso[2]-1,+iso[3]));
+
+  // Excel serial number (typically 40000-50000 for 2009-2036 range)
   const num=parseFloat(s);
-  if(!isNaN(num)&&num>40000&&num<60000){
-    const d=new Date(Date.UTC(1899,11,30)+num*86400000);
-    return d.toLocaleString('en-US',{month:'short',year:'numeric'});
+  if(!isNaN(num)&&num>35000&&num<60000){
+    // Excel bug: treats 1900 as leap year, so offset from Dec 30 1899
+    return fmtMonthYear(new Date(Date.UTC(1899,11,30)+Math.round(num)*86400000));
   }
-  // dd/mm/yyyy or mm/dd/yyyy
-  const slashParts=s.split('/');
-  if(slashParts.length===3){
-    const d=new Date(parseInt(slashParts[2]),parseInt(slashParts[1])-1,parseInt(slashParts[0]));
-    if(!isNaN(d)) return d.toLocaleString('en-US',{month:'short',year:'numeric'});
+
+  // DD-Mon (e.g. "30-Mar" or "30-Mar-26" from Excel custom format)
+  const ddmon=/^(\d{1,2})[\/\-]([A-Za-z]{3,9})[\-\/]?(\d{2,4})?$/.exec(s);
+  if(ddmon){
+    const mo=MN_SHORT.indexOf(ddmon[2].toLowerCase().slice(0,3));
+    if(mo>=0){
+      let yr=ddmon[3]?parseInt(ddmon[3]):new Date().getFullYear();
+      if(yr<100) yr+=yr<50?2000:1900;
+      return MN[mo]+' '+yr;
+    }
   }
-  return s; // fallback: use raw value as month label
+
+  // Mon-DD or Mon DD (e.g. "Mar 30" "Apr-5")
+  const mondd=/^([A-Za-z]{3,9})[\/\-\s](\d{1,2})[\-\/]?(\d{2,4})?$/.exec(s);
+  if(mondd){
+    const mo=MN_SHORT.indexOf(mondd[1].toLowerCase().slice(0,3));
+    if(mo>=0){
+      let yr=mondd[3]?parseInt(mondd[3]):new Date().getFullYear();
+      if(yr<100) yr+=yr<50?2000:1900;
+      return MN[mo]+' '+yr;
+    }
+  }
+
+  // dd/mm/yyyy or mm/dd/yyyy — try both, pick plausible one
+  const slash=s.split('/');
+  if(slash.length===3){
+    const p0=+slash[0],p1=+slash[1],p2=+slash[2];
+    // if p0>12 it must be day-first; if p1>12 it must be month-first
+    const yr=p2>1000?p2:(p2<100?p2+2000:p2);
+    let mo,dy;
+    if(p0>12){mo=p1-1;dy=p0;}          // DD/MM/YYYY
+    else{mo=p0-1;dy=p1;}               // MM/DD/YYYY (XLSX default)
+    if(mo>=0&&mo<=11) return fmtMonthYear(new Date(yr,mo,dy));
+  }
+
+  // Last resort: try native Date parse (unreliable across locales but better than raw)
+  const parsed=new Date(s);
+  if(!isNaN(parsed.getTime())) return fmtMonthYear(parsed);
+
+  return s; // absolute fallback
 }
 
 function cleanNum(v){
@@ -846,12 +895,18 @@ function byDate(){
     if(!m[k]) m[k]={date:k,fees:0,initial:0,due:0,count:0};
     m[k].fees+=r.fees; m[k].initial+=r.initial; m[k].due+=r.due; m[k].count++;
   });
-  const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function dateRank(d){
-    const parts=String(d).split(' ');
-    const yr=parseInt(parts[1])||2000;
-    const mo=MONTHS.indexOf(parts[0]);
-    return yr*100+(mo>=0?mo:0);
+    const s=String(d).trim();
+    // "MMM YYYY" format e.g. "Mar 2026"
+    const fmt=/^([A-Za-z]{3})\s+(\d{4})$/.exec(s);
+    if(fmt){
+      const mo=MN.indexOf(fmt[1].charAt(0).toUpperCase()+fmt[1].slice(1).toLowerCase());
+      return parseInt(fmt[2])*100+(mo>=0?mo:0);
+    }
+    // "YYYY-MM" fallback
+    const iso=/^(\d{4})-(\d{2})$/.exec(s);
+    if(iso) return parseInt(iso[1])*100+parseInt(iso[2]);
+    return 0;
   }
   return Object.values(m).sort((a,b)=>dateRank(a.date)-dateRank(b.date));
 }
