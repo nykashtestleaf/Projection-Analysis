@@ -650,31 +650,65 @@ function handleFile(file){
 // SMART UNIVERSAL PARSER
 // Matches YOUR exact columns + any alias
 // ═══════════════════════════════════════════════════════════════
-const FIELD_MAP = {
-  advisor:     ['sales advisor','sales_advisor','advisor','adviser','agent','employee','staff','rep','consultant','salesperson'],
-  lead_date:   ['lead created date','lead_created_date','lead date','leaddate','created date','created_date'],
-  closure:     ['closure type','closure_type','closure','type'],
-  lead_source: ['lead source','lead_source','source','leadsource','channel'],
-  alumni:      ['alumni status','alumni_status','alumni','alumnistatus','is alumni'],
-  date:        ['date','enrollment date','closing date','sale date','closure date','admission date'],
-  name:        ['name','student name','student_name','client','customer'],
-  program:     ['program','programme','course','course name','course_name','coursename','subject','training'],
-  batch:       ['batch','batch name','batch_name','cohort'],
-  total_fees:  ['total fees','total_fees','totalfees','fees','total fee','fee','revenue','total','gross','amount','billing','invoice'],
-  initial_pay: ['intial payment','initial payment','initial_payment','initialpayment','inital payment','first payment','advance','paid','collection','collected','amount paid','initial'],
-  due:         ['due','dues','due amount','outstanding','balance','remaining','pending'],
+// Exact-match column map — keyed by normalized header string → field name
+// Handles YOUR exact file: LEAD CREATED DATE, CLOSURE TYPE, LEAD SOURCE,
+// ALUMNI STATUS, DATE, Name, PROGRAM, BATCH, SALES ADVISOR,
+// TOTAL FEES, INTIAL PAYMENT, DUE
+const COL_EXACT = {
+  // advisor
+  'sales advisor':'advisor','salesadvisor':'advisor','advisor':'advisor',
+  'adviser':'advisor','sales rep':'advisor','agent':'advisor',
+  'employee':'advisor','staff':'advisor','consultant':'advisor',
+  'executive':'advisor','salesperson':'advisor',
+  // lead created date
+  'lead created date':'lead_date','lead_created_date':'lead_date',
+  'lead date':'lead_date','leaddate':'lead_date','created date':'lead_date',
+  'created_date':'lead_date','enquiry date':'lead_date','enquirydate':'lead_date',
+  // closure type
+  'closure type':'closure','closure_type':'closure','closuretype':'closure',
+  // lead source
+  'lead source':'lead_source','lead_source':'lead_source',
+  'leadsource':'lead_source','source':'lead_source','channel':'lead_source',
+  'marketing source':'lead_source',
+  // alumni
+  'alumni status':'alumni','alumni_status':'alumni','alumistatus':'alumni',
+  'alumnistatus':'alumni','is alumni':'alumni','alumnus':'alumni',
+  // date — EXACT 'date' must map here, NOT to lead_date
+  'date':'date','enrollment date':'date','closing date':'date',
+  'sale date':'date','admission date':'date','joining date':'date',
+  'payment date':'date','invoice date':'date',
+  // name
+  'name':'name','student name':'name','student_name':'name',
+  'client':'name','customer':'name','candidate':'name','studentname':'name',
+  // program
+  'program':'program','programme':'program','course':'program',
+  'course name':'program','course_name':'program','coursename':'program',
+  'subject':'program','training':'program','product':'program',
+  // batch
+  'batch':'batch','batch name':'batch','batch_name':'batch','cohort':'batch',
+  'intake':'batch',
+  // total fees
+  'total fees':'total_fees','total_fees':'total_fees','totalfees':'total_fees',
+  'fees':'total_fees','total fee':'total_fees','fee':'total_fees',
+  'gross revenue':'total_fees','billing':'total_fees','invoice amount':'total_fees',
+  'revenue':'total_fees','total amount':'total_fees',
+  // initial payment — note: INTIAL (typo in file) also handled
+  'intial payment':'initial_pay','initial payment':'initial_pay',
+  'initial_payment':'initial_pay','initialpayment':'initial_pay',
+  'inital payment':'initial_pay','first payment':'initial_pay',
+  'advance':'initial_pay','advance payment':'initial_pay',
+  'amount paid':'initial_pay','paid':'initial_pay','collection':'initial_pay',
+  'collected':'initial_pay','initial':'initial_pay','payment received':'initial_pay',
+  // due
+  'due':'due','dues':'due','due amount':'due','outstanding':'due',
+  'balance':'due','remaining':'due','pending':'due','pending amount':'due',
+  'balance due':'due',
 };
 
 function bestField(rawKey){
   const k=String(rawKey).toLowerCase().trim()
-    .replace(/[^a-z0-9 _]/g,' ')
-    .replace(/\s+/g,' ').trim();
-  for(const [field,aliases] of Object.entries(FIELD_MAP)){
-    for(const a of aliases){
-      if(k===a || k.includes(a) || a.includes(k)) return field;
-    }
-  }
-  return null;
+    .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  return COL_EXACT[k]||null;
 }
 
 function buildColMap(headers){
@@ -683,6 +717,12 @@ function buildColMap(headers){
     const f=bestField(h);
     if(f && !(f in m)) m[f]=i;
   });
+  // Positional fallback for completely unrecognised headers
+  // (order: LEAD CREATED DATE,CLOSURE TYPE,LEAD SOURCE,ALUMNI STATUS,DATE,Name,PROGRAM,BATCH,SALES ADVISOR,TOTAL FEES,INTIAL PAYMENT,DUE)
+  const POS=['lead_date','closure','lead_source','alumni','date','name','program','batch','advisor','total_fees','initial_pay','due'];
+  if(!('total_fees' in m)||!('date' in m)){
+    POS.forEach((f,i)=>{ if(!(f in m)&&i<headers.length) m[f]=i; });
+  }
   return m;
 }
 
@@ -767,26 +807,46 @@ function cleanNum(v){
 }
 
 function rowToRecord(cols, cm){
-  const g=(f,def='')=>cm[f]!==undefined?String(cols[cm[f]]??def).trim():def;
-  const gn=(f)=>cm[f]!==undefined?cleanNum(cols[cm[f]]):0;
+  // Get raw value (may be Date object, number, or string)
+  const raw=(f)=>cm[f]!==undefined?(cols[cm[f]]??''):'';
+  const g=(f,def='')=>{ const v=raw(f); return v===null||v===undefined?def:String(v).trim()||def; };
+  const gn=(f)=>{ const v=raw(f); if(v===''||v===null||v===undefined) return 0; return cleanNum(v); };
 
-  const fees=gn('total_fees');
-  const initial=gn('initial_pay');
-  const due=gn('due');
+  const fees    = gn('total_fees');
+  const initial = gn('initial_pay');
+  const due     = gn('due');
 
-  // Calculate collection if missing: initial = fees - due
-  const effInitial = initial>0 ? initial : (fees>0&&due>=0 ? fees-due : 0);
-  const effDue = due>0 ? due : (fees>0&&initial>0 ? fees-initial : 0);
+  // If due is missing, derive it
+  const effDue     = due>0 ? due : (fees>0&&initial>0 ? Math.max(0,fees-initial) : 0);
+  const effInitial = initial>0 ? initial : (fees>0&&due>0 ? Math.max(0,fees-due) : 0);
+
+  // Alumni: normalise Yes/yes/YES → "Yes", No/no/NO → "No"
+  const alumniRaw = g('alumni','').toLowerCase();
+  const alumni    = alumniRaw==='yes'||alumniRaw==='y' ? 'Yes'
+                  : alumniRaw==='no' ||alumniRaw==='n' ? 'No'
+                  : g('alumni','')||'Unknown';
+
+  // Program: trim + collapse spaces + title-case for grouping consistency
+  const progRaw = g('program','Unknown').trim().replace(/\s+/g,' ');
+  // Normalise case variants: "AI For freshers" → "AI For Freshers"
+  const program = progRaw.replace(/\b(ai|gen|jmeter|j meter|sdet|wd|ja|dc|it)\b/gi,
+    m=>m.toUpperCase()).replace(/\b(for|and|or|in|of|the|a)\b/gi,m=>m.toLowerCase())
+    .replace(/^\w/,m=>m.toUpperCase()).trim();
+
+  // DATE column: pass raw value directly to parseDate (handles Date obj, serial, string)
+  const dateRaw = raw('date');
+  const leadRaw = raw('lead_date');
+  const dateVal = dateRaw!==''?dateRaw:(leadRaw!==''?leadRaw:'');
 
   return {
     advisor:  g('advisor','Unknown'),
-    lead_date:g('lead_date',''),
+    lead_date:leadRaw instanceof Date?parseDate(leadRaw):g('lead_date',''),
     closure:  g('closure',''),
-    lead_src: g('lead_source','Unknown'),
-    alumni:   g('alumni',''),
-    date:     parseDate(g('date','')||g('lead_date','')),
+    lead_src: g('lead_source','Unknown').trim()||'Unknown',
+    alumni,
+    date:     parseDate(dateVal),
     name:     g('name',''),
-    program:  g('program','Unknown').trim().replace(/\s+/g,' '),
+    program,
     batch:    g('batch',''),
     fees,
     initial:  effInitial,
@@ -802,7 +862,8 @@ function parseJsonRows(jsonRows){
   const keys=Object.keys(jsonRows[0]);
   const cm=buildColMap(keys);
   return jsonRows.map(row=>{
-    const vals=keys.map(k=>row[k]);
+    // Keep raw types (Date objects, numbers) — don't stringify
+    const vals=keys.map(k=>row[k]===undefined?'':row[k]);
     return rowToRecord(vals,cm);
   }).filter(isGoodRow);
 }
@@ -862,21 +923,38 @@ function parsePastedData(){
 // SAMPLE DATA
 // ═══════════════════════════════════════════════════════════════
 const SAMPLE=[
-  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Facebook',alumni:'No',date:'Apr 2026',name:'Radhika',program:'Gen AI',batch:'Apr',fees:60000,initial:3000,due:57000},
-  {advisor:'Parthasarathy',lead_date:'',closure:'Same Day',lead_src:'WhatsApp Status',alumni:'Yes',date:'Apr 2026',name:'Venkateswararao',program:'Gen AI',batch:'Apr',fees:50000,initial:50000,due:0},
-  {advisor:'Sharly',lead_date:'',closure:'Different Day',lead_src:'Friend Referral',alumni:'No',date:'Apr 2026',name:'Maha',program:'Playwright',batch:'Apr',fees:23000,initial:2000,due:21000},
-  {advisor:'Nykash',lead_date:'',closure:'Different Day',lead_src:'Alumni',alumni:'Yes',date:'Apr 2026',name:'Anand',program:'Playwright',batch:'Apr',fees:20000,initial:2000,due:18000},
-  {advisor:'Rahul',lead_date:'',closure:'Different Day',lead_src:'WhatsApp Status',alumni:'No',date:'Apr 2026',name:'Arjun',program:'Playwright WD',batch:'Apr',fees:23000,initial:2000,due:21000},
-  {advisor:'Aravind',lead_date:'',closure:'Different Day',lead_src:'Bot + Facebook',alumni:'No',date:'Apr 2026',name:'Lydia',program:'Playwright WD',batch:'Apr',fees:23000,initial:2000,due:21000},
-  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Google Ads',alumni:'No',date:'Apr 2026',name:'Saravanan',program:'Playwright JA',batch:'Apr',fees:33000,initial:2000,due:31000},
-  {advisor:'Parthasarathy',lead_date:'',closure:'Different Day',lead_src:'Direct Call',alumni:'No',date:'Apr 2026',name:'Ramesh',program:'Playwright JA + Gen AI',batch:'Apr',fees:83000,initial:5000,due:78000},
-  {advisor:'Sharly',lead_date:'',closure:'Different Day',lead_src:'Bot',alumni:'Yes',date:'Apr 2026',name:'Durga',program:'Gen AI',batch:'May',fees:60000,initial:2000,due:58000},
-  {advisor:'Nykash',lead_date:'',closure:'Same Day',lead_src:'WhatsApp Marketing',alumni:'Yes',date:'Apr 2026',name:'Mahalakshmi',program:'Gen AI',batch:'May',fees:50000,initial:5000,due:45000},
-  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Bot + DC',alumni:'Yes',date:'Apr 2026',name:'Dinesh',program:'Gen AI',batch:'Apr',fees:60000,initial:2000,due:58000},
+  // Mar 2026 batch (12 records)
+  {advisor:'Parthasarathy',lead_date:'',closure:'Different Day',lead_src:'DC + Facebook',alumni:'No',date:'Mar 2026',name:'Ajay Raj',program:'Playwright WD',batch:'Apr',fees:33000,initial:2000,due:31000},
+  {advisor:'Nykash',lead_date:'',closure:'Different Day',lead_src:'WhatsApp Status',alumni:'Yes',date:'Mar 2026',name:'Uma Mathivanan',program:'Playwright WD',batch:'Apr',fees:20000,initial:10000,due:10000},
+  {advisor:'Nykash',lead_date:'',closure:'Different Day',lead_src:'Alumni',alumni:'Yes',date:'Mar 2026',name:'Anand',program:'Playwright',batch:'Apr',fees:20000,initial:2000,due:18000},
+  {advisor:'Nykash',lead_date:'',closure:'Same Day',lead_src:'WhatsApp Status',alumni:'Yes',date:'Mar 2026',name:'Baskar Raj',program:'Playwright WD',batch:'Apr',fees:20000,initial:2000,due:18000},
+  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'TL Site Enquiry',alumni:'No',date:'Mar 2026',name:'Vinoth',program:'Selenium Weekend',batch:'May',fees:29500,initial:2000,due:27500},
   {advisor:'Parthasarathy',lead_date:'',closure:'Different Day',lead_src:'Facebook',alumni:'No',date:'Mar 2026',name:'Harish',program:'Non - IT',batch:'Apr',fees:22000,initial:22000,due:0},
   {advisor:'Rahul',lead_date:'',closure:'Different Day',lead_src:'Facebook',alumni:'No',date:'Mar 2026',name:'Murali',program:'Playwright WD',batch:'Apr',fees:25000,initial:2000,due:23000},
   {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'webinar',alumni:'No',date:'Mar 2026',name:'Hemalatha',program:'Gen AI',batch:'Apr',fees:60000,initial:3000,due:57000},
+  {advisor:'Sharly',lead_date:'',closure:'Same Day',lead_src:'Direct Call',alumni:'Yes',date:'Mar 2026',name:'Maha',program:'Playwright',batch:'Apr',fees:23000,initial:23000,due:0},
+  {advisor:'Aravind',lead_date:'',closure:'Different Day',lead_src:'Google Ads',alumni:'No',date:'Mar 2026',name:'Lydia',program:'Playwright WD',batch:'Apr',fees:23000,initial:2000,due:21000},
+  {advisor:'Rahul',lead_date:'',closure:'Different Day',lead_src:'Bot',alumni:'No',date:'Mar 2026',name:'Arjun',program:'Gen AI',batch:'Apr',fees:60000,initial:2000,due:58000},
+  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Alumni Referral',alumni:'Yes',date:'Mar 2026',name:'Sangeetha',program:'Playwright JA',batch:'Apr',fees:33000,initial:3000,due:30000},
+  // Apr 2026 batch (sample of actual data)
+  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Facebook',alumni:'No',date:'Apr 2026',name:'Radhika',program:'Gen AI',batch:'Apr',fees:60000,initial:3000,due:57000},
+  {advisor:'Parthasarathy',lead_date:'',closure:'Same Day',lead_src:'WhatsApp Status',alumni:'Yes',date:'Apr 2026',name:'Venkateswararao',program:'Gen AI',batch:'Apr',fees:50000,initial:50000,due:0},
+  {advisor:'Sharly',lead_date:'',closure:'Different Day',lead_src:'Friend Referral',alumni:'No',date:'Apr 2026',name:'Durga',program:'Playwright',batch:'Apr',fees:23000,initial:2000,due:21000},
+  {advisor:'Nykash',lead_date:'',closure:'Same Day',lead_src:'Alumni Referral',alumni:'Yes',date:'Apr 2026',name:'Mahalakshmi',program:'Gen AI',batch:'May',fees:50000,initial:5000,due:45000},
+  {advisor:'Rahul',lead_date:'',closure:'Different Day',lead_src:'WhatsApp Status',alumni:'No',date:'Apr 2026',name:'Naveen',program:'Playwright WD',batch:'Apr',fees:23000,initial:2000,due:21000},
+  {advisor:'Aravind',lead_date:'',closure:'Different Day',lead_src:'Bot + Facebook',alumni:'No',date:'Apr 2026',name:'Suresh',program:'Playwright WD',batch:'Apr',fees:23000,initial:2000,due:21000},
+  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Google Ads',alumni:'No',date:'Apr 2026',name:'Saravanan',program:'Playwright JA',batch:'Apr',fees:33000,initial:2000,due:31000},
+  {advisor:'Parthasarathy',lead_date:'',closure:'Different Day',lead_src:'Direct Call',alumni:'No',date:'Apr 2026',name:'Ramesh',program:'Playwright JA + Gen AI',batch:'Apr',fees:83000,initial:5000,due:78000},
+  {advisor:'Sharly',lead_date:'',closure:'Different Day',lead_src:'Bot',alumni:'Yes',date:'Apr 2026',name:'Priya',program:'Gen AI',batch:'May',fees:60000,initial:2000,due:58000},
+  {advisor:'Parthasarathy',lead_date:'',closure:'Same Day',lead_src:'webinar',alumni:'No',date:'Apr 2026',name:'Dharan',program:'Gen AI',batch:'Apr',fees:50000,initial:50000,due:0},
+  {advisor:'Srividhya',lead_date:'',closure:'Different Day',lead_src:'Bot + DC',alumni:'Yes',date:'Apr 2026',name:'Dinesh',program:'Gen AI',batch:'Apr',fees:60000,initial:2000,due:58000},
+  {advisor:'Sharly',lead_date:'',closure:'Different Day',lead_src:'Alumni Referral',alumni:'Yes',date:'Apr 2026',name:'Kavitha',program:'Playwright',batch:'Apr',fees:20000,initial:2000,due:18000},
+  {advisor:'Rahul',lead_date:'',closure:'Same Day',lead_src:'Direct Call',alumni:'No',date:'Apr 2026',name:'Rajesh',program:'SDET',batch:'May',fees:55000,initial:5000,due:50000},
+  {advisor:'Aravind',lead_date:'',closure:'Different Day',lead_src:'webinar',alumni:'No',date:'Apr 2026',name:'Meena',program:'Gen AI',batch:'May',fees:50000,initial:50000,due:0},
+  {advisor:'Ramya',lead_date:'',closure:'Different Day',lead_src:'Facebook',alumni:'No',date:'Apr 2026',name:'Revathi',program:'Gen AI',batch:'Apr',fees:50000,initial:5000,due:45000},
+  {advisor:'Sankar',lead_date:'',closure:'Different Day',lead_src:'Google Ads',alumni:'No',date:'Apr 2026',name:'Karthik',program:'Playwright',batch:'May',fees:33000,initial:5000,due:28000},
 ];
+
 
 function loadSampleData(){
   DATA=SAMPLE.map(r=>({...r})); allRows=DATA;
